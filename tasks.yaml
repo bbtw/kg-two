@@ -1,0 +1,1133 @@
+# Every planning task, one entry each. Draft for advisors to correct.
+#
+# Tasks are never linked to each other. Each one says what it needs and what it
+# gives, and the order follows from that.
+#
+# Both apps read this file, and each uses its own part:
+#
+#   Shared
+#     needs        results that must be in place first
+#     gives        the result other tasks can need
+#     calculates   a number worked out from the facts, not a step for the client
+#
+#   processor: who the task is for, and when it is completed
+#     scope        person, or household when a partner's facts matter too
+#     applies_to   who it is for: a check in checks.py, or a yes/no fact
+#     records      facts this task puts on file (completed when they are current)
+#     done_when    a check or yes/no fact, when "on file" isn't enough
+#     self_directed_check   for self-directed customers, this check replaces applies_to
+#                  and done_when. Use it when our own records can answer
+#     specialist   another engine says if it applies, is completed, and when it is due.
+#                  applies_to and due are only used until that engine answers. With no due
+#                  here, a date in its answer is ignored
+#     reconfirm_after_family_change   moves to the top until the client answers again
+#
+#   engine: how it ranks, and what the client sees
+#     phase        1 for saving and retirement, and beneficiaries on our accounts. 2 for what an advisor would have to ask
+#                  about, such as life events and health care, and everything else
+#     importance   top, high, medium, or low
+#     action       shown when the task is not completed
+#     ask          shown when we don't know, if different from action
+#
+# Tasks in an area marked intake only collect facts. Self-directed customers never
+# wait for them, and they are never sent to the messaging engine.
+#
+# Raise the version with every change. The engine refuses a task list made with
+# a different version.
+
+version: 0.14-draft
+
+# Self-directed customers only get tasks up to this phase. Advised clients get them all.
+self_directed_phase: 1
+
+areas:
+  facts: {name: Your facts, owner: null, approved_on: null, intake: true}
+  foundation: {name: Financial foundation, owner: null, approved_on: null}
+  saving: {name: Saving for retirement, owner: null, approved_on: null}
+  strategy: {name: Retirement savings strategy, owner: null, approved_on: null}
+  protection: {name: Protection, owner: null, approved_on: null}
+  estate: {name: Estate, owner: null, approved_on: null}
+  preparing: {name: Getting ready to retire, owner: null, approved_on: null}
+  living: {name: Living in retirement, owner: null, approved_on: null}
+  taxes: {name: Taxes, owner: null, approved_on: null}
+  education: {name: Education, owner: null, approved_on: null}
+
+tasks:
+  # --- Your facts ----------------------------------------------------------
+
+  - id: confirm_household
+    name: Confirm household
+    gives: household
+    processor:
+      scope: person
+      applies_to: everyone
+      records:
+        - birth_date
+        - retired
+        - has_partner
+        - others_rely_on_income
+        - children_birth_dates
+        - family_changes
+      done_when: household_current
+    engine:
+      area: facts
+      phase: 1
+      importance: high
+      action: Confirm your household details, including any marriage, divorce, new child, or death in the family.
+      ask: When were you born, are you retired, and do you have a partner, children, or anyone who relies on your income? Has your family changed recently?
+      why: It decides which steps fit you
+
+  - id: confirm_income
+    name: Confirm income
+    gives: income
+    processor:
+      scope: person
+      applies_to: everyone
+      records: [income, has_earned_income, social_security_claimed, income_without_withholding]
+      done_when: income_current
+    engine:
+      area: facts
+      phase: 1
+      importance: high
+      action: Update your income. What we have is more than a year old.
+      ask: What income do you have, from work, Social Security, and any other sources, and is tax withheld from all of it?
+      why: Almost every other number in your plan depends on it
+
+  - id: confirm_spending
+    name: Confirm spending
+    needs: [household]
+    gives: spending
+    processor:
+      scope: household
+      applies_to: everyone
+      records: [essential_spending, optional_spending]
+      good_for_months: 12
+    engine:
+      area: facts
+      phase: 1
+      importance: high
+      action: Update your yearly spending.
+      ask: How much do you spend each year on essentials, and on everything else?
+      why: It decides how much you need in savings
+
+  - id: list_accounts
+    name: List accounts and workplace plan
+    gives: accounts
+    processor:
+      scope: person
+      applies_to: everyone
+      records:
+        - retirement_accounts
+        - other_accounts
+        - cash_reserve
+        - has_pretax_accounts
+        - has_taxable_investments
+        - old_workplace_plans
+        - has_inherited_accounts
+        - largest_stock_pct
+        - has_workplace_plan
+        - match_offered
+        - match_limit_pct
+        - contribution_pct
+        - total_savings_pct
+      done_when: accounts_current
+    engine:
+      area: facts
+      phase: 1
+      importance: high
+      action: Update your account balances and workplace plan details.
+      ask: What accounts do you have, including any you inherited or that hold a lot of one company's stock, and what does your workplace plan offer?
+      why: We need to know where you are starting from
+
+  - id: list_debts
+    name: List debts
+    gives: debts
+    processor:
+      scope: person
+      applies_to: everyone
+      records: [debts, behind_on_payments, has_student_loans]
+      good_for_months: 12
+    engine:
+      area: facts
+      phase: 1
+      importance: high
+      action: Update your debt balances and interest rates.
+      ask: What debts do you carry from month to month, at what interest rates, and are you behind on any payments? Are any of them student loans?
+      why: Expensive debt can cost more than your savings earn
+
+  - id: list_insurance
+    name: List insurance and health coverage
+    gives: insurance
+    processor:
+      scope: person
+      applies_to: everyone
+      records: [health_coverage, hsa_eligible, life_insurance, disability_coverage_pct, has_home_or_car]
+      done_when: insurance_current
+    engine:
+      area: facts
+      phase: 1
+      importance: high
+      action: Update your insurance and health coverage.
+      ask: What health, life, and disability coverage do you have, and do you have a home or car to insure?
+      why: It shows what would happen to your plan if something went wrong
+
+  # --- Financial foundation ------------------------------------------------
+
+  - id: catch_up_payments
+    name: Catch up on missed payments
+    needs: [debts]
+    processor:
+      scope: person
+      applies_to: has_debts
+      done_when: payments_up_to_date
+    engine:
+      area: foundation
+      phase: 1
+      importance: top
+      action: Catch up on the payments you've missed, or ask the lender for a plan.
+      why: Missed payments add fees and hurt your credit
+
+  - id: balance_spending
+    name: Keep spending within take-home pay
+    needs: [household, income, spending]
+    processor:
+      scope: household
+      applies_to: is_not_retired
+      records: [take_home_pay]
+      done_when: spending_within_take_home
+    engine:
+      area: foundation
+      phase: 1
+      importance: high
+      action: Make a spending plan that fits your take-home pay.
+      ask: How much do you take home each year, after tax and payroll deductions?
+      why: Paying off debt and saving both need money left over
+
+  - id: pay_high_interest_debt
+    name: Pay off high-interest debt
+    needs: [debts]
+    gives: no_high_interest_debt
+    processor:
+      scope: person
+      applies_to: has_high_interest_debt
+      done_when: high_interest_debt_paid
+    engine:
+      area: foundation
+      phase: 1
+      importance: high
+      action: Pay off your high-interest debt, starting with the highest rate.
+      why: Paying it off saves more than most investments are likely to earn
+
+  - id: build_emergency_savings
+    name: Save for emergencies
+    needs: [household, spending, accounts]
+    gives: emergency_savings
+    processor:
+      scope: household
+      applies_to: everyone
+      done_when: emergency_savings_built
+    engine:
+      area: foundation
+      phase: 1
+      importance: high
+      action: Build your emergency savings up to your goal.
+      ask: How much do you want to have saved for emergencies, and how much do you have now?
+      why: It covers you if you lose your income, and keeps a surprise bill from becoming debt
+
+  - id: check_benefits
+    name: Check for benefits and tax credits
+    needs: [household, income]
+    processor:
+      scope: household
+      applies_to: has_low_income
+      records: [benefits_check]
+      good_for_months: 12
+    engine:
+      area: foundation
+      phase: 1
+      importance: high
+      action: Check which benefits and tax credits you qualify for.
+      ask: Have you checked which benefits and tax credits you qualify for?
+      why: Many people miss help they could be getting
+
+  - id: choose_student_loan_plan
+    name: Choose a student loan plan
+    needs: [income, debts]
+    processor:
+      scope: person
+      applies_to: has_student_loans
+      records: [student_loan_plan]
+      good_for_months: 12
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      action: Review the repayment plan for your student loans.
+      ask: Which repayment plan are your student loans on, and does it still fit?
+      why: The right plan can lower your payments or what you pay in total
+
+  # --- Saving for retirement -----------------------------------------------
+
+  - id: join_workplace_plan
+    name: Join your employer's plan
+    needs: [income, accounts]
+    gives: workplace_contributions
+    processor:
+      scope: person
+      applies_to: is_offered_workplace_plan
+      done_when: contributes_to_workplace_plan
+    engine:
+      area: saving
+      phase: 1
+      importance: high
+      action: Join your employer's retirement plan and choose how much to put in.
+      ask: Does your employer offer a retirement plan, and how much of your pay do you put in?
+      why: Saving straight from your pay is an easy way to build toward retirement
+
+  - id: maximize_employer_match
+    name: Get the full employer match
+    needs: [income, accounts, workplace_contributions]
+    processor:
+      scope: person
+      applies_to: is_offered_match
+      done_when: employer_match_captured
+    engine:
+      area: saving
+      phase: 1
+      importance: top
+      action: Raise your contribution to get your employer's full match.
+      why: You are missing part of your employer's match
+
+  - id: set_retirement_goal
+    name: Set retirement goal
+    needs: [household, income]
+    gives: goal
+    processor:
+      scope: household
+      applies_to: is_not_retired
+      records: [retirement_age_goal, retirement_spending_goal]
+      good_for_months: 24
+    engine:
+      area: saving
+      phase: 1
+      importance: high
+      action: Review your retirement age and spending goal.
+      ask: When would you like to retire, and how much would you like to spend each year?
+      why: Your savings target depends on this goal
+
+  - id: get_social_security_estimate
+    name: Get your Social Security estimate
+    needs: [household, income]
+    gives: social_security_estimate
+    processor:
+      scope: person
+      applies_to: needs_benefit_estimates
+      records: [social_security_estimate]
+    engine:
+      area: saving
+      phase: 1
+      importance: medium
+      action: Get your Social Security estimate.
+      ask: What is your Social Security estimate?
+      why: Income you will already have lowers the amount you need to save
+
+  - id: get_pension_estimate
+    name: Get your pension estimate
+    needs: [household, income]
+    gives: pension_estimate
+    processor:
+      scope: person
+      applies_to: needs_benefit_estimates
+      records: [pension_estimate]
+    engine:
+      area: saving
+      phase: 1
+      importance: medium
+      action: Get your pension estimate.
+      ask: Do you have a pension from any employer? If so, what is your estimate?
+      why: Income you will already have lowers the amount you need to save
+
+  - id: calculate_savings_gap
+    name: Calculate savings gap
+    needs: [household, income, accounts, goal, social_security_estimate, pension_estimate]
+    gives: savings_gap
+    calculates: target_savings_pct
+    processor:
+      scope: household
+      applies_to: is_working
+    engine:
+      area: saving
+      phase: 1
+      importance: high
+      action: Calculate how much to save to reach the goal.
+      why: It shows whether the client is on track
+
+  - id: raise_retirement_savings
+    name: Raise retirement savings
+    needs: [household, savings_gap, place_to_save, no_high_interest_debt, emergency_savings]
+    processor:
+      scope: household
+      applies_to: is_working
+      done_when: savings_meet_target
+      can_decline: true
+    engine:
+      area: saving
+      phase: 1
+      importance: high
+      action: Raise your retirement savings to reach your target.
+      why: Saving enough each year keeps your goal on track
+
+  - id: use_hsa
+    name: Use a health savings account
+    needs: [insurance]
+    processor:
+      scope: person
+      applies_to: can_use_hsa
+      records: [hsa_contributing]
+      done_when: hsa_contributing
+      can_decline: true
+    engine:
+      area: saving
+      phase: 2
+      importance: low
+      action: Start contributing to a health savings account.
+      ask: Do you contribute to a health savings account?
+      why: Money used for medical costs is never taxed by the federal government
+
+  - id: open_retirement_account
+    name: Open a retirement account
+    needs: [household, income, accounts]
+    gives: place_to_save
+    processor:
+      scope: person
+      applies_to: works_without_plan
+      done_when: has_open_retirement_account
+    engine:
+      area: saving
+      phase: 1
+      importance: medium
+      action: Open a retirement account, such as an IRA.
+      why: Without a plan at work, you need your own place to save
+
+  # --- Retirement savings strategy: how and where to save -------------------
+
+  - id: choose_savings_accounts
+    name: Choose which accounts to save in
+    needs: [household, income, accounts]
+    gives: savings_accounts_choice
+    processor:
+      scope: household
+      applies_to: is_working
+      records: [savings_accounts_choice]
+      yearly: true
+    engine:
+      area: strategy
+      phase: 1
+      importance: medium
+      action: Review which accounts you're saving in this year.
+      ask: Which accounts do you plan to save in this year, such as your plan at work or an IRA?
+      why: Each type of account has its own limits and tax rules
+
+  - id: choose_pretax_or_roth
+    name: Choose pre-tax or Roth
+    needs: [household, income, accounts]
+    processor:
+      scope: household
+      applies_to: is_working
+      records: [pretax_or_roth]
+      yearly: true
+    engine:
+      area: strategy
+      phase: 1
+      importance: medium
+      action: Review your pre-tax or Roth choice for this year.
+      ask: Have you decided between pre-tax and Roth contributions?
+      why: It affects your taxes now and in retirement
+
+  # No deadline on purpose. April 15 is a cutoff for something optional, and a deadline
+  # here would also be passed back to paying off debt and saving for emergencies.
+  - id: make_ira_contribution
+    name: Make this year's IRA contribution
+    needs: [household, income, accounts, savings_accounts_choice, no_high_interest_debt, emergency_savings]
+    processor:
+      scope: person
+      applies_to: may_contribute_to_ira
+      specialist: true
+    engine:
+      area: strategy
+      phase: 1
+      importance: medium
+      action: Make your IRA contribution for this year.
+      ask: Have you put money into an IRA for this year?
+      why: Each year has its own limit, and you can't go back and use it later
+
+  - id: turn_on_automatic_increases
+    name: Turn on automatic yearly increases
+    needs: [household, income, accounts, savings_gap, no_high_interest_debt, emergency_savings]
+    processor:
+      scope: person
+      applies_to: can_use_automatic_increases
+      records: [automatic_increase_on]
+      done_when: automatic_increase_on
+      can_decline: true
+    engine:
+      area: strategy
+      phase: 1
+      importance: medium
+      action: Set your plan contribution to go up a little each year.
+      ask: Does your plan contribution go up automatically each year?
+      why: Small yearly increases move you toward your target without another decision
+
+  - id: use_catch_up_contributions
+    name: Use catch-up contributions
+    needs: [household, accounts, savings_gap, no_high_interest_debt, emergency_savings]
+    processor:
+      scope: household
+      applies_to: can_catch_up
+      records: [catch_up_set_up]
+      done_when: catch_up_set_up
+      can_decline: true
+    engine:
+      area: strategy
+      phase: 1
+      importance: medium
+      action: Set up the extra contributions allowed from age 50.
+      ask: Do you use the extra contributions allowed from age 50?
+      why: They let you save more in the years when you may have the most room to
+
+  - id: choose_investment_mix
+    name: Choose an investment mix
+    needs: [household, accounts, goal]
+    gives: target_mix
+    processor:
+      scope: person
+      applies_to: is_investing_for_retirement
+      records: [stock_min_pct, stock_max_pct]
+    engine:
+      area: strategy
+      phase: 1
+      importance: medium
+      action: Choose how much of your retirement savings to keep in stocks.
+      ask: What range of stocks feels right for your retirement savings?
+      why: Your mix should fit your goal and how long you have
+
+  - id: rebalance_investments
+    name: Bring investments back to your mix
+    needs: [household, accounts, goal, target_mix]
+    processor:
+      scope: person
+      applies_to: is_investing_for_retirement
+      records: [stock_pct]
+      done_when: investment_mix_in_range
+    engine:
+      area: strategy
+      phase: 1
+      importance: medium
+      action: Move your investments back into your agreed range.
+      ask: How are your retirement accounts invested today?
+      why: Markets can move your savings away from the mix you chose
+
+  - id: decide_old_workplace_plans
+    name: Decide on old employer plans
+    needs: [accounts]
+    processor:
+      scope: person
+      applies_to: has_old_plans
+      records: [old_plan_decisions]
+      done_when: old_plans_decided
+    engine:
+      area: strategy
+      phase: 1
+      importance: low
+      action: Decide what to do with each old employer plan.
+      why: Old plans are easy to lose track of
+
+  # --- Protection ----------------------------------------------------------
+
+  - id: calculate_life_insurance_need
+    name: Calculate life insurance need
+    needs: [household, income, debts, insurance]
+    gives: life_insurance_need
+    calculates: life_insurance_need
+    processor:
+      scope: household
+      applies_to: others_rely_on_income
+    engine:
+      area: protection
+      phase: 2
+      importance: high
+      action: Calculate how much life insurance is needed.
+      why: It shows whether the people who rely on the client are covered
+
+  - id: close_life_insurance_gap
+    name: Close life insurance gap
+    needs: [household, insurance, life_insurance_need]
+    processor:
+      scope: household
+      applies_to: others_rely_on_income
+      done_when: life_insurance_covers_need
+      can_decline: true
+    engine:
+      area: protection
+      phase: 2
+      importance: high
+      action: Add life insurance to cover the people who rely on your income.
+      why: Your current coverage may not replace your income for long enough
+
+  - id: close_disability_gap
+    name: Close disability coverage gap
+    needs: [household, income, insurance]
+    processor:
+      scope: person
+      applies_to: is_working
+      done_when: disability_covers_pay
+      can_decline: true
+    engine:
+      area: protection
+      phase: 2
+      importance: high
+      action: Add disability insurance to protect your paycheck.
+      why: Your plan depends on being able to earn
+
+  - id: review_home_and_car_insurance
+    name: Review home and car insurance
+    needs: [insurance]
+    processor:
+      scope: person
+      applies_to: has_home_or_car
+      records: [home_car_review]
+      good_for_months: 24
+    engine:
+      area: protection
+      phase: 2
+      importance: medium
+      action: Review your home and car insurance.
+      why: Coverage can fall behind what it would cost to rebuild or replace
+
+  - id: decide_extra_liability
+    name: Decide on extra liability coverage
+    needs: [accounts, insurance]
+    processor:
+      scope: person
+      applies_to: may_need_extra_liability
+      records: [liability_decision]
+    engine:
+      area: protection
+      phase: 2
+      importance: low
+      action: Decide whether you need extra liability coverage.
+      why: It protects your savings if you are sued
+
+  - id: get_health_coverage
+    name: Get health coverage
+    needs: [household, insurance]
+    processor:
+      scope: person
+      applies_to: is_under_medicare_age
+      done_when: has_health_coverage
+    engine:
+      area: protection
+      phase: 2
+      importance: high
+      action: Get health coverage through work, the marketplace, or Medicaid.
+      why: One illness could undo the rest of your plan
+
+  - id: cover_new_child
+    name: Add a new child to health coverage
+    needs: [household]
+    processor:
+      scope: person
+      applies_to: has_new_child
+      records: [child_coverage_added]
+      done_when: child_coverage_done
+      due: child_coverage_deadline
+    engine:
+      area: protection
+      phase: 2
+      importance: high
+      action: Add your new child to your health coverage.
+      ask: Is your new child on your health coverage?
+      why: You usually have only 30 to 60 days to do it
+
+  - id: reduce_single_stock
+    name: Reduce a large single-stock holding
+    needs: [accounts]
+    processor:
+      scope: person
+      applies_to: holds_single_stock
+      done_when: single_stock_in_range
+      can_decline: true
+    engine:
+      area: protection
+      phase: 2
+      importance: medium
+      action: Make a plan to hold less of one company's stock.
+      why: One company's bad year shouldn't decide your future
+
+  # --- Estate --------------------------------------------------------------
+
+  - id: confirm_beneficiaries
+    name: Confirm beneficiaries
+    needs: [household, accounts, insurance]
+    processor:
+      scope: person
+      applies_to: has_beneficiary_forms
+      records: [beneficiaries_confirmed]
+      done_when: beneficiaries_all_confirmed
+      self_directed_check: our_accounts_have_beneficiaries
+      reconfirm_after_family_change: true
+    engine:
+      area: estate
+      phase: 1
+      importance: medium
+      action: Confirm the beneficiaries on your remaining accounts and policies.
+      ask: Are the beneficiaries on each retirement account and life insurance policy still right?
+      why: Beneficiary forms usually override a will
+
+  - id: sign_will
+    name: Sign a will
+    needs: [household, accounts]
+    gives: will
+    processor:
+      scope: person
+      applies_to: everyone
+      records: [will_signed]
+      done_when: will_fits_family
+      reconfirm_after_family_change: true
+    engine:
+      area: estate
+      phase: 2
+      importance: high
+      action: Make and sign a will.
+      ask: Do you have a signed will that fits your family today?
+      why: Without one, state law decides who gets what you own
+
+  - id: name_guardians
+    name: Name guardians
+    needs: [household]
+    processor:
+      scope: person
+      applies_to: has_minor_children
+      records: [guardians_named]
+      done_when: guardians_named_in_will
+      reconfirm_after_family_change: true
+    engine:
+      area: estate
+      phase: 2
+      importance: high
+      action: Name guardians for your children in a signed will.
+      ask: Does your signed will name guardians for all your children?
+      why: Otherwise a court chooses who would raise them
+
+  - id: sign_power_of_attorney
+    name: Sign a financial power of attorney
+    needs: [household]
+    processor:
+      scope: person
+      applies_to: everyone
+      records: [power_of_attorney_signed]
+      done_when: power_of_attorney_fits_family
+      reconfirm_after_family_change: true
+    engine:
+      area: estate
+      phase: 2
+      importance: high
+      action: Sign a financial power of attorney.
+      ask: Have you signed a financial power of attorney that names the right person today?
+      why: It lets someone you trust handle your money if you can't
+
+  - id: sign_health_care_wishes
+    name: Sign health care wishes
+    needs: [household]
+    processor:
+      scope: person
+      applies_to: everyone
+      records: [health_care_wishes_signed]
+      done_when: health_care_wishes_fit_family
+      reconfirm_after_family_change: true
+    engine:
+      area: estate
+      phase: 2
+      importance: high
+      action: Put your health care wishes in writing and sign them.
+      ask: Have you signed your health care wishes, and do they name the right person today?
+      why: It tells doctors and family what you want if you can't
+
+  - id: decide_trust
+    name: Decide if a trust is needed
+    needs: [household, accounts]
+    processor:
+      scope: person
+      applies_to: may_need_trust
+      records: [trust_decision]
+    engine:
+      area: estate
+      phase: 2
+      importance: low
+      action: Decide whether a trust would help you.
+      why: A trust can give more control over how and when money is passed on
+
+  - id: review_estate_documents
+    name: Review will and estate documents
+    needs: [will]
+    processor:
+      scope: person
+      applies_to: everyone
+      records: [estate_documents_dated]
+      done_when: estate_documents_recent
+    engine:
+      area: estate
+      phase: 2
+      importance: medium
+      action: Review your will and other estate documents.
+      ask: When did you last sign or review your will and other estate documents?
+      why: Laws, people, and what you own all change
+
+  - id: claim_survivor_benefits
+    name: Claim survivor benefits
+    needs: [household]
+    processor:
+      scope: person
+      applies_to: has_lost_partner
+      records: [survivor_benefits_claimed]
+      done_when: survivor_benefits_done
+    engine:
+      area: estate
+      phase: 2
+      importance: high
+      action: Claim any survivor benefits, such as Social Security, pensions, and life insurance.
+      ask: Have you been able to claim survivor benefits, such as Social Security, pensions, and life insurance?
+      why: Most aren't paid until someone claims them
+
+  - id: take_inherited_withdrawal
+    name: Take inherited account withdrawals
+    needs: [accounts]
+    processor:
+      scope: person
+      applies_to: has_inherited_accounts
+      specialist: true
+      due: end_of_year
+    engine:
+      area: estate
+      phase: 2
+      importance: high
+      action: Take the rest of this year's withdrawal from your inherited account.
+      ask: How much must you withdraw from inherited accounts this year, and how much have you taken?
+      why: Inherited accounts have their own deadlines and penalties
+
+  # --- Getting ready to retire ---------------------------------------------
+
+  - id: plan_early_health_coverage
+    name: Plan health coverage before 65
+    needs: [household, goal, insurance]
+    processor:
+      scope: person
+      applies_to: retires_before_medicare
+      records: [early_retirement_health_plan]
+    engine:
+      area: preparing
+      phase: 2
+      importance: high
+      action: Plan how you will get health coverage, and what it will cost, until Medicare starts.
+      why: It can be one of the largest costs of retiring early
+
+  - id: decide_social_security
+    name: Decide when to claim Social Security
+    needs: [household, income, spending, social_security_estimate, pension_estimate]
+    gives: social_security_choice
+    processor:
+      scope: household
+      applies_to: can_plan_social_security
+      records: [social_security_eligible, social_security_claim_date]
+      done_when: social_security_decided
+    engine:
+      area: preparing
+      phase: 1
+      importance: high
+      action: Decide when to claim Social Security.
+      ask: Have you claimed Social Security, or chosen when you will?
+      why: The age you claim changes your payment for life
+
+  - id: choose_pension_payout
+    name: Choose a pension payout
+    needs: [household, goal, social_security_estimate, pension_estimate]
+    processor:
+      scope: household
+      applies_to: has_pension_to_start
+      records: [pension_to_start, pension_payout_choice]
+    engine:
+      area: preparing
+      phase: 1
+      importance: high
+      action: Choose how your pension will be paid.
+      ask: Do you have a pension that hasn't started, and how would you like it paid?
+      why: The choice usually can't be changed once payments start
+
+  - id: test_retirement_budget
+    name: Test the retirement budget
+    needs: [household, goal, spending]
+    processor:
+      scope: household
+      applies_to: is_retiring_soon
+      records: [retirement_budget_test]
+    engine:
+      area: preparing
+      phase: 1
+      importance: medium
+      action: Try living on your retirement budget for a few months.
+      why: It shows whether the plan works before you stop earning
+
+  # --- Living in retirement ------------------------------------------------
+
+  - id: sign_up_for_medicare
+    name: Sign up for Medicare
+    needs: [household, insurance]
+    processor:
+      scope: person
+      applies_to: is_medicare_age
+      done_when: has_medicare_or_can_delay
+      due: medicare_deadline
+    engine:
+      area: living
+      phase: 2
+      importance: high
+      action: Sign up for Medicare.
+      why: Signing up late can leave a gap and raise your premiums
+
+  - id: review_medicare_plan
+    name: Review Medicare plan
+    needs: [household, insurance]
+    processor:
+      scope: person
+      applies_to: can_review_medicare
+      records: [medicare_plan_review]
+      done_when: medicare_plan_reviewed
+    engine:
+      area: living
+      phase: 2
+      importance: medium
+      action: Compare Medicare plans before December 7.
+      why: Costs and covered drugs can change every year
+
+  - id: calculate_income_gap
+    name: Calculate income gap
+    needs: [household, income, spending, goal, social_security_estimate, pension_estimate, social_security_choice]
+    gives: income_gap
+    calculates: income_gap
+    processor:
+      scope: household
+      applies_to: is_near_retirement
+    engine:
+      area: living
+      phase: 1
+      importance: high
+      action: Calculate what savings must cover each year.
+      why: The withdrawal plan is built on it
+
+  - id: set_withdrawal_plan
+    name: Set withdrawal plan
+    needs: [household, accounts, income_gap]
+    gives: withdrawal_plan
+    processor:
+      scope: household
+      applies_to: is_retired
+      records: [withdrawal_plan]
+      yearly: true
+    engine:
+      area: living
+      phase: 1
+      importance: high
+      action: Agree how much to withdraw this year, and from which accounts.
+      why: The amount and order affect your taxes and how long your money lasts
+
+  - id: check_money_lasts
+    name: Check the money will last
+    needs: [household, accounts, withdrawal_plan]
+    processor:
+      scope: household
+      applies_to: is_retired
+      records: [money_lasts]
+      done_when: money_lasts_confirmed
+    engine:
+      area: living
+      phase: 1
+      importance: high
+      action: Adjust your withdrawals or spending so your savings last.
+      ask: Test whether your savings will last through retirement.
+      why: It is easier to make a small change now than a large one later
+
+  - id: take_first_rmd
+    name: Take your first required withdrawal
+    needs: [household, accounts]
+    processor:
+      scope: person
+      applies_to: has_first_required_withdrawal
+      specialist: true
+      due: first_rmd_deadline
+    engine:
+      area: living
+      phase: 1
+      importance: high
+      action: Take your first required withdrawal.
+      ask: Have you taken your first required withdrawal from your retirement accounts?
+      why: Missing it can lead to a tax penalty
+
+  - id: take_rmd
+    name: Take this year's required withdrawal
+    needs: [household, accounts]
+    processor:
+      scope: person
+      applies_to: has_yearly_required_withdrawal
+      specialist: true
+      due: end_of_year
+    engine:
+      area: living
+      phase: 1
+      importance: high
+      action: Take the rest of this year's required withdrawal.
+      ask: Have you taken this year's required withdrawals from your retirement accounts?
+      why: Missing it can lead to a tax penalty
+
+  - id: set_cash_reserve_and_mix
+    name: Set cash reserve and investment mix
+    needs: [household, accounts, income_gap]
+    processor:
+      scope: household
+      applies_to: is_retired
+      records: [cash_reserve_target, stock_pct, stock_min_pct, stock_max_pct]
+      done_when: reserve_and_mix_in_range
+    engine:
+      area: living
+      phase: 1
+      importance: medium
+      action: Bring your cash reserve and investments back to their agreed levels.
+      ask: How much do you want to keep in cash, and how should the rest be invested?
+      why: A cash reserve helps you avoid selling when markets are down
+
+  - id: plan_long_term_care
+    name: Plan for long-term care
+    needs: [household, accounts, spending, goal]
+    processor:
+      scope: household
+      applies_to: is_near_retirement
+      records: [long_term_care_decision]
+    engine:
+      area: living
+      phase: 2
+      importance: low
+      action: Decide how you would cover long-term care.
+      ask: Have you decided how you would cover long-term care?
+      why: Medicare doesn't cover most long-term care
+
+  - id: plan_for_surviving_partner
+    name: Plan for the surviving partner
+    needs: [household, income, spending, goal]
+    processor:
+      scope: household
+      applies_to: is_couple_near_retirement
+      records: [survivor_plan]
+    engine:
+      area: living
+      phase: 1
+      importance: medium
+      action: Check that either of you could live on what is left.
+      why: Income usually falls when one partner dies, but most bills don't
+
+  # --- Taxes ---------------------------------------------------------------
+
+  - id: check_withholding
+    name: Check tax withholding
+    needs: [household, income]
+    processor:
+      scope: household
+      applies_to: has_income
+      records: [withholding_review]
+      yearly: true
+    engine:
+      area: taxes
+      phase: 2
+      importance: medium
+      action: Check that the right amount of tax is being withheld.
+      why: It avoids a surprise bill or penalty
+
+  - id: decide_roth_conversion
+    name: Decide on a Roth conversion
+    needs: [household, income, accounts]
+    processor:
+      scope: household
+      applies_to: has_pretax_accounts
+      records: [roth_conversion_decision]
+      yearly: true
+    engine:
+      area: taxes
+      phase: 2
+      importance: low
+      action: Decide whether to convert some pre-tax savings to Roth this year.
+      why: Paying tax in a low-income year can lower your lifetime tax bill
+
+  - id: review_gains
+    name: Review investment gains and losses
+    needs: [household, accounts]
+    processor:
+      scope: household
+      applies_to: has_taxable_investments
+      records: [gains_review]
+      yearly: true
+    engine:
+      area: taxes
+      phase: 2
+      importance: low
+      action: Review your investment gains and losses before year end.
+      why: Losses can offset gains and lower your tax
+
+  - id: pay_estimated_taxes
+    name: Pay estimated taxes
+    needs: [income]
+    processor:
+      scope: person
+      applies_to: income_without_withholding
+      records: [estimated_tax_paid_through]
+      done_when: estimated_taxes_current
+      due: estimated_tax_deadline
+    engine:
+      area: taxes
+      phase: 2
+      importance: high
+      action: Make your next estimated tax payment.
+      ask: Which estimated tax payment did you make last?
+      why: Paying late can lead to a penalty
+
+  # --- Education -----------------------------------------------------------
+
+  - id: set_education_goal
+    name: Set an education goal
+    needs: [household]
+    gives: education_goal
+    processor:
+      scope: household
+      applies_to: helps_with_education
+      records: [plans_education_help, education_goal_amount, education_start_year]
+    engine:
+      area: education
+      phase: 2
+      importance: medium
+      action: Set how much you want to help with education, and from what year.
+      ask: Do you plan to help pay for a child's education? If so, how much, and from what year?
+      why: Starting early means saving less each month
+
+  - id: start_education_savings
+    name: Set up education savings
+    needs: [household, education_goal, no_high_interest_debt, emergency_savings]
+    processor:
+      scope: household
+      applies_to: helps_with_education
+      records: [education_saving_started]
+      done_when: education_saving_started
+      can_decline: true
+    engine:
+      area: education
+      phase: 2
+      importance: low
+      action: Set up regular education savings, such as a 529 plan.
+      ask: Have you started saving for education?
+      why: Regular saving is the easiest way to reach the goal

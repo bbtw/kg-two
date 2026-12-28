@@ -1,0 +1,8 @@
+{
+  "birth_date": {"value": "1951-03-01", "as_of": "2026-11-15", "source": "our accounts"},
+  "has_pretax_accounts": {"value": true, "as_of": "2026-11-15", "source": "our accounts"},
+  "has_inherited_accounts": {"value": false, "as_of": "2026-11-15", "source": "our accounts"},
+  "retirement_accounts": {"value": {"IRA": 400000}, "as_of": "2026-11-15", "source": "our accounts"},
+  "beneficiary_on_file": {"value": {"IRA": false}, "as_of": "2026-11-15", "source": "our accounts"},
+  "specialist_answers": {"value": {"take_rmd": {"applies": true, "completed": false, "due": "2026-12-31"}}, "as_of": "2026-11-15", "source": "withdrawal engine"}
+}

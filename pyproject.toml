@@ -1,0 +1,23 @@
+[project]
+name = "kg-two"
+version = "0.1.0"
+description = "Finds a client's next best financial planning step"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["journey-engine", "task-processor"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+journey-engine = { workspace = true }
+task-processor = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "tests"]

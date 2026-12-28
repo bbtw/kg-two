@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next best retirement step</title>
+<style>
+:root { color-scheme: light; --ink: #1b2430; --soft: #55606e; --blue: #1f55c9; --deep: #173a80; --pale: #eef3fc; --line: #d3dcea; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, section { padding: 44px max(20px, calc(50vw - 480px)); }
+header { background: var(--deep); color: #fff; }
+section.tint { background: var(--pale); }
+h1 { font-size: clamp(30px, 5vw, 42px); line-height: 1.12; margin: 0 0 14px; max-width: 18em; }
+h2 { font-size: 27px; line-height: 1.2; margin: 0 0 18px; color: var(--deep); }
+h3 { font-size: 18px; line-height: 1.3; margin: 0 0 6px; }
+p { margin: 0 0 14px; max-width: 42em; }
+header p { font-size: 20px; line-height: 1.45; margin-bottom: 20px; }
+.draft { display: inline-block; margin: 0; padding: 6px 12px; background: #fff; color: var(--deep); border-radius: 5px; font-size: 15px; font-weight: 600; }
+.row { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.four { grid-template-columns: repeat(4, 1fr); }
+.three { grid-template-columns: repeat(3, 1fr); }
+.two { grid-template-columns: repeat(2, 1fr); }
+.box { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px; font-size: 16px; line-height: 1.45; }
+.box p:last-child { margin: 0; }
+.num { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 10px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; }
+.note { margin: 20px 0 0; font-size: 19px; font-weight: 600; line-height: 1.4; }
+a { color: var(--blue); }
+.steps, .people, .tests { margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 32px 1fr; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.steps .num { margin: 0; grid-row: span 2; }
+.steps b, .people b { font-size: 19px; line-height: 1.3; color: var(--deep); }
+.steps .last { margin-top: 6px; padding: 16px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; }
+.steps .last b { color: #fff; } .steps .last .num { background: #fff; color: var(--blue); }
+.people li { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 20px; align-items: baseline; padding: 16px 0; border-top: 1px solid var(--line); }
+.people .age { font-weight: 700; }
+.tests li { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.tests b { text-align: right; color: var(--deep); }
+.plain { margin: 0; padding-left: 20px; } .plain li { margin-bottom: 8px; }
+section > p + .row, section > p + ol { margin-top: 20px; }
+details { margin-bottom: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+summary { padding: 13px 18px; font-weight: 600; cursor: pointer; }
+summary:hover, details[open] summary { color: var(--blue); }
+details > div { padding: 0 18px 6px; font-size: 16px; }
+details ul { margin: 0 0 14px; padding-left: 20px; }
+code { font: 0.88em ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--pale); border-radius: 6px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .four { grid-template-columns: repeat(2, 1fr); }
+  .three, .two { grid-template-columns: 1fr; }
+  .people li { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (max-width: 460px) { .four { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+<h1>Help every customer take the right next step toward retirement</h1>
+<p>Most people have more than one thing to fix, and the order matters. This system works out what each customer should do next, from what we already know about them.</p>
+<p class="draft">Draft, December 28, 2026. Not approved for customer use.</p>
+</header>
+
+<section>
+<h2>"Save more for retirement" can be the wrong message</h2>
+<p>Take a 32-year-old who earns $68,000. They have $1,200 in savings and owe $7,500 on a credit card. As they finish each step, the system moves them to the next one:</p>
+<ol class="steps">
+  <li><span class="num">1</span><b>Get the full employer match</b><span>They put in 3%, and their employer matches up to 5%.</span></li>
+  <li><span class="num">2</span><b>Pay off the credit card</b><span>At 24% interest, it costs more than most investments are likely to earn.</span></li>
+  <li><span class="num">3</span><b>Save for emergencies</b><span>Their goal is $9,000, so a surprise bill doesn't become new debt.</span></li>
+  <li class="last"><span class="num">4</span><b>Raise retirement savings</b><span>Now they're ready. Sent today, this message would be three steps early.</span></li>
+</ol>
+<p style="margin-top:20px"><strong>What if we can't see their credit card or savings?</strong> The employer match still comes first, because we're sure about it. Messages about savings and debt stay general.</p>
+</section>
+
+<section class="tint">
+<h2>A different customer gets a different first step</h2>
+<ol class="people">
+  <li><span class="age">Age 45</span><span>Earns $120,000. Puts in 3%, and their employer matches up to 6%.</span><b>Get the full employer match</b></li>
+  <li><span class="age">Age 63</span><span>Plans to retire next year, and hasn't claimed Social Security.</span><b>Decide when to claim Social Security</b></li>
+  <li><span class="age">Age 75</span><span>We know only about their IRA. This year's required withdrawal hasn't been taken.</span><div><b>Take the withdrawal by December 31</b><br>Then add a beneficiary, because the IRA has none.</div></li>
+</ol>
+<p class="note">These are actual results from the working system, using made-up customers.</p>
+</section>
+
+<section>
+<h2>How it works</h2>
+<ol class="row three">
+  <li class="box"><span class="num">1</span><h3>Check each task</h3>Is it for this customer? Is it done? The answer is yes, no, or don't know.</li>
+  <li class="box"><span class="num">2</span><h3>Put them in order</h3>Close deadlines come first, then what matters most. Later steps wait for earlier ones.</li>
+  <li class="box"><span class="num">3</span><h3>Show the customer</h3>Advised clients see next steps. Self-directed customers see a message our messaging engine picks.</li>
+</ol>
+<p class="note">If we don't know, we don't guess.</p>
+<p>A self-directed customer with no retirement goal on file might see "How to set a retirement goal". They would never see "You don't have a retirement goal."</p>
+</section>
+
+<section class="tint">
+<h2>Why not something simpler?</h2>
+<div class="row three">
+  <div class="box"><h3>One checklist for everyone</h3>It can skip what's done, but it can't move a December 31 deadline to the top.</div>
+  <div class="box"><h3>Whatever gets the most clicks</h3>That finds the catchiest message, not the step that helps most.</div>
+  <div class="box"><h3>An AI model</h3>It would need a history of what worked, which we don't have yet. Its choices are also harder to explain.</div>
+</div>
+<p style="margin-top:20px">This uses written rules, so the same facts always give the same answer, and we can say why. We haven't yet proved it beats a simple checklist or what we do today. That is what the tests are for.</p>
+</section>
+
+<section>
+<h2>Where we would start</h2>
+<div class="row two">
+  <div class="box"><h3>First: saving and retirement</h3>31 tasks, from building savings and getting the employer match to taking withdrawals. It also covers missing beneficiaries on accounts held with us. Account data covers some of it. Savings, debts, and spending elsewhere are harder to see.</div>
+  <div class="box"><h3>Later: with advisors</h3>Life events and health care usually aren't in our data, so an advisor would have to ask. Insurance, tax, education, and other estate tasks also come later.</div>
+</div>
+</section>
+
+<section class="tint">
+<h2>What we know, and what we don't</h2>
+<div class="row two">
+  <div class="box"><h3>Working today</h3><ul class="plain">
+    <li>It goes from customer facts to a ranked list, start to finish.</li>
+    <li>It is fast enough to run each time a customer opens a page.</li>
+    <li>It gives useful results even when we know very little, like the 75-year-old above.</li>
+  </ul></div>
+  <div class="box"><h3>Still to prove</h3><ul class="plain">
+    <li>Is our customer data complete enough? Savings and debts held elsewhere are likely the biggest gap.</li>
+    <li>Would our advisors agree with the order?</li>
+    <li>Do customers finish more because of it?</li>
+  </ul></div>
+</div>
+</section>
+
+<section>
+<h2>How we would prove it</h2>
+<p>For self-directed customers, four checks come before anyone sees a result. The pass marks are proposals.</p>
+<ol class="tests">
+  <li><span>Do we know enough to be specific?</span><b>For at least half of customers</b></li>
+  <li><span>When we say a task is needed, are we right?</span><b>None wrong out of 150</b></li>
+  <li><span>Do we have an approved message for a top-three task?</span><b>For 80% of customers</b></li>
+  <li><span>Could any message do harm?</span><b>None</b></li>
+</ol>
+<p style="margin-top:20px"><strong>Then a live test:</strong> half of customers get the engine's choice, and half get what we would show today. We count finished tasks, not clicks. If the engine doesn't win, we keep today's approach. The <a href="experiment-plan.md">experiment plan</a> has the details, including the tests for advised clients.</p>
+</section>
+
+<section class="tint">
+<h2>What we need to begin</h2>
+<div class="row two">
+  <div class="box"><h3>Data team</h3>A list of the customer fields we hold. Names of fields only, no customer data.</div>
+  <div class="box"><h3>Compliance</h3>One early answer: may we choose a message for a customer based on their own data?</div>
+  <div class="box"><h3>Advisors</h3>One hour. Pick the top three steps for five customers, before seeing what the system picks.</div>
+  <div class="box"><h3>Messaging team</h3>Label each saving and retirement message with the task it supports.</div>
+</div>
+</section>
+
+<section>
+<h2>Technical details</h2>
+<p>For anyone who wants to know more. Click a question to open it.</p>
+<details><summary>Which tasks are in the first phase?</summary><div>
+<p><strong>Everyday savings and debt (6):</strong> catch up on missed payments, keep spending within take-home pay, pay off high-interest debt, save for emergencies, check for benefits and tax credits, choose a student loan plan.</p>
+<p><strong>Saving for retirement (7):</strong> join the employer's plan, get the full employer match, set a retirement goal, get a Social Security estimate, get a pension estimate, raise retirement savings, open a retirement account.</p>
+<p><strong>Retirement savings strategy (8):</strong> choose which accounts to save in, choose pre-tax or Roth, make this year's IRA contribution, turn on automatic yearly increases, use catch-up contributions, choose an investment mix, bring investments back to it, decide on old employer plans.</p>
+<p><strong>Getting ready to retire (3):</strong> decide when to claim Social Security, choose a pension payout, test the retirement budget.</p>
+<p><strong>Living in retirement (6):</strong> set a withdrawal plan, check the money will last, take the first required withdrawal, take this year's required withdrawal, set a cash reserve and investment mix, plan for a surviving partner.</p>
+<p><strong>Estate (1):</strong> add a beneficiary to accounts held with us.</p>
+<p>Each task has a phase in <code>tasks.yaml</code>, and one setting controls which phases self-directed customers get. Rules for the later tasks are already written.</p>
+</div></details>
+
+<details><summary>How is it built?</summary><div>
+<p>Two small Python packages that share no code. The <strong>task processor</strong> does step 1 and the <strong>journey engine</strong> does step 2. Only JSON passes between them, so they can be deployed separately.</p>
+<p>Both read one file, <code>tasks.yaml</code>, which defines every task. They keep nothing between runs and need no database. The engine refuses a task list that is more than a day old, incomplete, or made with a different version of that file.</p>
+</div></details>
+
+<details><summary>What goes in, and what comes out?</summary><div>
+<p><strong>In:</strong> more than 80 possible facts per customer, each with a value, the date it was confirmed, and its source. Any fact can be missing.</p>
+<p><strong>Between the two apps:</strong> 1, 0, or null (don't know) for each task.</p>
+<pre><code>{"task": "take_rmd", "applies": 1, "completed": 0, "advisor": 0,
+ "reconfirm": 0, "due": "2026-12-31"}</code></pre>
+<p><strong>Out, for the messaging engine:</strong> every task that still matters, best first.</p>
+<pre><code>{"rank": 1, "task": "take_rmd", "state": "open", "due": "2026-12-31"}</code></pre>
+<p><code>open</code> means we know it's needed, so a message can be specific. <code>unknown</code> means only a general message fits. A task that isn't in the list shouldn't be shown.</p>
+</div></details>
+
+<details><summary>What does it leave to other engines?</summary><div>
+<p>This system decides <strong>what is next</strong>. It handles simple checks itself, such as whether a contribution reaches the employer match.</p>
+<p><strong>How</strong> to do something complicated belongs to an engine built for it. For required withdrawals, that engine works out which accounts, how much, and the tax effect. It tells us only three things: does this apply, is it done, and when is it due.</p>
+<pre><code>{"take_rmd": {"applies": true, "completed": false, "due": "2026-12-31"}}</code></pre>
+<p>We rank that against everything else. If the answer is missing or more than a day old, we treat it as "don't know".</p>
+</div></details>
+
+<details><summary>How does it work out the order?</summary><div>
+<p>Each task lists what it needs and what it gives. "Raise retirement savings" needs emergency savings, and "Save for emergencies" gives it. The engine works out the order from that.</p>
+<p>So this isn't a knowledge graph with links to draw and maintain. Adding a task means adding one entry, not rewiring others. The <a href="task-map.html">task map</a> shows how they connect.</p>
+<p>For self-directed customers, a task waits only for a step we know is still open. If we don't know about a customer's debts, that doesn't block savings messages.</p>
+</div></details>
+
+<details><summary>Is it fast enough to run on every page visit?</summary><div>
+<p>Yes. Both apps together take about half a millisecond per customer, measured over 5,000 runs on one computer. That excludes the time to fetch customer data. The task file loads once at startup, in under 0.1 seconds.</p>
+<p>Running on each visit also means a finished task drops out as soon as our data shows it.</p>
+</div></details>
+
+<details><summary>What if our data is missing, old, or partial?</summary><div>
+<ul>
+  <li><strong>Missing:</strong> the answer is "don't know", never "no".</li>
+  <li><strong>Old:</strong> many facts expire, so their tasks reopen. Household details, for example, last a year.</li>
+  <li><strong>Partial:</strong> leave the fact out. If a customer has no cash with us but may bank elsewhere, sending $0 would lead to a false message.</li>
+</ul>
+</div></details>
+
+<details><summary>What about privacy and audit?</summary><div>
+<p>The engine and messaging engine receive no amounts or birth dates, only internal IDs, task answers, and due dates. That is still private: a task about missed payments says something about a customer.</p>
+<p>For advised clients, the engine can save each task list with the exact wording shown. For self-directed customers, the messaging engine has to save the ranked list and the message. Neither record includes the facts behind each answer, so compliance should say whether it needs them.</p>
+</div></details>
+
+<details><summary>How do we change a rule or add a task?</summary><div>
+<p>Tasks, importance, and wording are in <code>tasks.yaml</code>. Limits are in each package's <code>rules.py</code>. Any change should raise the version number, which is saved with every result. A new kind of check needs a few lines of Python and a test.</p>
+</div></details>
+
+<details><summary>How has it been tested?</summary><div>
+<p>867 automated tests pass, including ones that check the examples on this page. Others cover 300 made-up advised clients taken from no facts to nothing left to do, and 300 made-up self-directed customers with random gaps in their facts. This shows the rules work as written. It doesn't show that the rules are right, which is what the experiments are for.</p>
+</div></details>
+
+<details><summary>What isn't built yet?</summary><div>
+<ul>
+  <li>The connections to our customer data, the messaging engine, and an engine for required withdrawals.</li>
+  <li>A block on unapproved tasks. The command line only prints a warning for advised clients.</li>
+  <li>Household data that combines both partners.</li>
+  <li>Ranking by dollar value.</li>
+  <li>Tasks for buying a home, owning a business, caring for a parent, and a few others.</li>
+</ul>
+<p>The <a href="../README.md">README</a> has the commands, data formats, and full list of gaps.</p>
+</div></details>
+</section>
+
+</body>
+</html>
