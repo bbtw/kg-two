@@ -3,11 +3,11 @@
 **Goal:** find out whether the engine's top three steps are right for real
 clients, and whether showing them helps clients finish more of what matters.
 
-**Status:** planned, nothing run yet. Written 2026-12-27.
+**Status:** planned, nothing run yet. Written 2026-12-27, updated 2026-12-28.
 
 There are two tracks. Experiments 1 to 10 are for **advised clients**. Experiments
-S1 to S9 are for [self-directed customers](#self-directed-track), who see messages
-instead of steps.
+S1 to S10 are for [self-directed customers](#self-directed-track), who see messages
+instead of steps. **The self-directed track comes first**, starting with S1 and S2.
 
 The targets below are proposals. Agree on them **before** seeing results, so the
 results can't shape the targets.
@@ -257,25 +257,73 @@ The engine returns a ranked list of tasks. The messaging engine then shows the
 first message the customer is eligible for. A task is `open` when we know the
 customer needs it, and `unknown` when we can't be sure.
 
+### What we already know from outside
+
+I found no study that tests our main claim: that choosing the right *next task* gets
+people to finish more. Studies of similar messages suggest **small gains**:
+
+| Study | Result |
+|---|---|
+| [Estonia, 128,000 people](https://www.netspar.nl/wp-content/uploads/Reinson-et-al-Encouraging-pension-savings-E-mail-reminder-megastudy-08-10-2025.pdf) | One reminder before a tax deadline raised contributors from 8.96% to 9.90%. Different wordings did about equally well |
+| [Paraguay, 4,028 people](https://economia.uc.cl/wp-content/uploads/2026/08/1-s2.0-S0167268124001409-main.pdf) | Texts with a personal savings goal raised saving, and general texts did little. The gain faded once the texts stopped |
+| [US employer match](https://clear.dol.gov/study/100-bills-sidewalk-suboptimal-investment-401k-plans-choi-et-al-2011) | Telling workers about the match they were missing had no significant effect |
+| [126 US government trials](https://www.nber.org/papers/w27594) | Average gain of 1.4 points, against 8.7 in published studies |
+
+The first two compare a message with *no* message. We would compare a better-chosen
+message with today's, so expect less. The last two were read only in summary.
+
+### What is it worth?
+
+Agree on these before S1. Without them, we can't say what result is good enough.
+
+| | Our number |
+|---|---|
+| Customers with an `open` task we can see finished | From S1 |
+| What one finished task is worth to us | |
+| Cost to build the connections, and to run it each year | |
+| **Smallest gain that would pay for it** | |
+
+> Yearly value = customers × gain in the share who finish × value of a finished task
+
+For example, a half-point gain across 100,000 customers is 500 more finished tasks.
+
+This number decides whether we build it. It must never decide which task a customer
+sees.
+
+### When to stop
+
+Each step costs more than the one before, so stop at the first one that fails.
+
+| Step | Go on if | If not |
+|---|---|---|
+| S1. Count | At least half of customers have an `open` task | Collect the one or two facts that would help most and count again, or stop |
+| S2. One-task test | The gain is at least the smallest one worth having | **Stop.** Don't build the connections |
+| S3 to S5, and S9 | Each meets its target | Fix it and check again |
+| S10. Live test | The engine beats both other groups | Use the checklist, or keep today's approach |
+
+### The experiments
+
 | # | Experiment | Based on | Status |
 |---|---|---|---|
 | S1 | Missing facts | 1 | Not started |
-| S2 | Accuracy check | 2 | Not started |
-| S3 | Message coverage | New | Not started |
-| S4 | Harm and usefulness review | 7 | Not started |
-| S5 | Variety | 3 | Not started |
-| S6 | Changing the rules | 5 | Not started |
-| S7 | Stability | 6 | Not started |
-| S8 | Wording test | 9 | Not started |
-| S9 | Live test | 8 and 10 | Not started |
+| S2 | One-task test | New | Not started |
+| S3 | Accuracy check | 2 | Not started |
+| S4 | Message coverage | New | Not started |
+| S5 | Harm and usefulness review | 7 | Not started |
+| S6 | Variety | 3 | Not started |
+| S7 | Changing the rules | 5 | Not started |
+| S8 | Stability | 6 | Not started |
+| S9 | Wording test | 9 | Not started |
+| S10 | Live test | 8 and 10 | Not started |
 
 The first phase covers 31 tasks: saving, retirement, and beneficiaries on accounts
 held with us. Life events, health care, insurance, taxes, education, and the rest of
 estate planning come later, with advisors.
 
-Run S1 to S4 first, in that order. S5 to S8 can fit around them, but S8 has to
-finish before S9. There is no advisor load to measure. The ground rules above apply
-here too, except the one about couples' advisor tasks.
+Run S1 to S5 first, in that order. S6 to S9 can fit around S3 to S5, but S9 has to
+finish before S10. There is no advisor load to measure. The ground rules above apply
+here too, with two exceptions: the one about couples' advisor tasks, and S2, where
+customers see one approved message before the live test.
 
 ### S1. Missing facts
 
@@ -288,9 +336,50 @@ with at least one `open` task, and which missing facts cause the most `unknown`s
 **Proposed target:** at least half of customers have one or more `open` tasks.
 
 **If it falls short:** most customers will only get general messages. Look for the
-one or two facts that would turn the most tasks from `unknown` to `open`.
+one or two facts that would turn the most tasks from `unknown` to `open`. General
+messages alone probably won't do much.
 
-### S2. Accuracy check
+### S2. One-task test
+
+**Question:** does one specific message get more customers to finish a task at all?
+
+This needs no engine, only a list of customers and a message.
+
+**Task:** add a missing beneficiary. Our own records show who needs it and who
+finishes it, and the message is unlikely to do harm.
+
+**Before it starts**
+
+- [ ] Checked about 50 of the customers on the list, and all really have an account
+      with no beneficiary that should have one
+- [ ] Compliance approved the message and who gets it
+- [ ] The message links straight to the form
+- [ ] Agreed on the smallest gain worth having, and the end date
+
+**How:** as each customer on the list first visits, put them into a group at random.
+
+| Group | Sees |
+|---|---|
+| Specific | "Your IRA has no beneficiary", in a normal message slot |
+| Today | What they would see now |
+| General (only if there are enough customers) | "Do your accounts have a beneficiary?" |
+
+The general group shows whether being specific matters. That tells us how much an
+`open` task is worth over an `unknown` one.
+
+**Main measure:** the share who add a missing beneficiary within 90 days. Count
+everyone in the group, whether or not they noticed the message.
+
+**Customers needed:** use the table in S10.
+
+**If it falls short:** stop. This is one of the easier tasks to finish. If a clear
+message with a direct link doesn't move it, choosing between messages won't help.
+
+**If it works:** go on, but don't take it as proof. It shows that a message can help,
+not that ranking does, or that harder tasks like saving more would move too. When the
+test ends, send the message to everyone who still needs it.
+
+### S3. Accuracy check
 
 **Question:** when we say a task is `open`, are we right?
 
@@ -308,7 +397,7 @@ below 2%.
 **If it falls short:** find the cause. If it is a fact we only partly know, stop
 sending that fact, so the task becomes `unknown`.
 
-### S3. Message coverage
+### S4. Message coverage
 
 **Question:** do we have an approved message for the tasks the engine ranks highest?
 
@@ -321,9 +410,9 @@ tasks.
 
 **If it falls short:** write messages for the tasks skipped most often. If the
 messaging engine usually ends up at the ninth task, our ranking isn't deciding much,
-and S9 can't tell us whether it works.
+and S10 can't tell us whether it works.
 
-### S4. Harm and usefulness review
+### S5. Harm and usefulness review
 
 **Question:** is each message useful and appropriate for the customer who would get it?
 
@@ -338,7 +427,7 @@ the customer wouldn't expect us to know?
 **If it falls short:** fix the task, the rule, or the message, then review new
 customers.
 
-### S5. Variety
+### S6. Variety
 
 **Question:** do customers with few known facts all get the same message?
 
@@ -350,7 +439,7 @@ either group.
 
 **If it falls short:** rotate the general messages, or collect one more fact.
 
-### S6. Changing the rules
+### S7. Changing the rules
 
 **Question:** which ranking choices really matter?
 
@@ -358,13 +447,13 @@ either group.
 needed above tasks we're unsure about, even if they matter less. Try importance
 first, and count how many customers would get a different message.
 
-**How to use it:** if more than 5% would, have the reviewers in S4 compare both.
+**How to use it:** if more than 5% would, have the reviewers in S5 compare both.
 
-### S7. Stability
+### S8. Stability
 
 The same as experiment 6, on the top task at each page visit.
 
-### S8. Wording test
+### S9. Wording test
 
 **Question:** do customers read each message the way we meant it?
 
@@ -374,24 +463,36 @@ answers "it says I don't have a retirement goal" has read a claim we didn't mean
 
 **Proposed target:** no message is misunderstood by more than one person.
 
-### S9. Live test
+### S10. Live test
 
-**Question:** do customers finish more when the engine picks the message?
+**Question:** do customers finish more when the engine picks the message, and do we need
+the engine to do it?
+
+**Compare on paper first.** This needs no customers. Have an advisor put the first-phase
+tasks in one fixed order. For every customer, compare the message this checklist would
+pick with the engine's pick. **If they differ for fewer than 10% of customers, use the
+checklist and skip the engine group.**
 
 **Before it starts**
 
-- [ ] S1, S2, S3, S4, and S8 met their targets
+- [ ] S1 to S5 and S9 met their targets
+- [ ] The checklist's order is fixed and won't change during the test
 - [ ] Compliance approved the messages **and** how customers are chosen for them
 - [ ] We listed which tasks we can see finished in our own data
-- [ ] For both groups, the ranked list and the message shown are saved on every
+- [ ] For all groups, the ranked list and the message shown are saved on every
       visit. `--history` doesn't cover this, so the messaging engine has to do it
 - [ ] "Not interested" is kept in the messaging engine, not recorded as completed
 
-**How:** put customers into two groups at random. In one, the engine's ranking picks
-the message. In the other, messages are picked the way they are today. Run the
-engine for both, but use its list in only the first group.
+**How:** put customers into three groups at random. Run the engine and the checklist for
+everyone, so all groups are measured the same way, but use each only in its own group.
 
-- **Change only who picks.** Both groups use the same messages, page slots, and
+| Group | Who picks the message |
+|---|---|
+| Engine | The engine's ranking |
+| Checklist | The fixed order, skipping tasks that are done or not for them |
+| Today | The way it is done now |
+
+- **Change only who picks.** All groups use the same messages, page slots, and
   repeat limits. Otherwise we would be testing the messages, not the engine.
 - **Assign customers, not visits**, so nobody switches groups. Keep partners in the
   same group if we can link them.
@@ -401,6 +502,23 @@ that was `open` on their first visit. Only include tasks we can see finished in 
 own data, such as adding a beneficiary. Count everyone who had such a task on their
 first visit, whether or not they noticed a message.
 
+**Two comparisons, in this order**
+
+1. Engine against today, using everyone in those groups.
+2. Only if the engine wins, engine against checklist. Use only customers for whom the
+   two would have picked different messages on their first visit. For everyone else,
+   the groups saw the same thing.
+
+**What we do with the result**
+
+| Result | Decision |
+|---|---|
+| The engine beats today and the checklist | Use the engine |
+| The engine beats today, but not clearly the checklist | Use the checklist. It is simpler |
+| The engine doesn't beat today | Keep today's approach |
+
+Beating today also means the gain is at least the smallest one worth having.
+
 **Report separately**
 
 - Finished tasks by importance, so easy tasks don't hide important ones.
@@ -408,17 +526,23 @@ first visit, whether or not they noticed a message.
   paid off at another bank. A click is interest, not progress.
 
 **Customers needed in each group** (80% chance of detecting a real change, 5% chance
-of a false alarm). A message does less than an advisor, so expect a smaller change
-and plan for more people:
+of a false alarm). Plan for the rows in bold. The outside studies found gains of about one
+point against no message, so a half point against today's messages is more realistic:
 
 | Finished today | With the engine | Customers per group |
 |---|---|---|
+| **2%** | **2.5%** | **about 13,800** |
 | 2% | 3% | about 3,800 |
+| **5%** | **5.5%** | **about 31,200** |
 | 5% | 6% | about 8,200 |
 | 5% | 7% | about 2,200 |
 
 These are customers with an `open` task we can see finished, not all customers. S1
-shows how many there are. Measure today's rate before choosing a row.
+shows how many there are. With three groups, the total is three times the number shown,
+and the checklist comparison needs that many customers whose messages would differ.
+Measure today's rate before choosing a row. If we don't have
+enough customers, run the test for longer or don't run it. A test that is too small
+can't tell "no effect" from "a small one".
 
 **Rules for this test**
 
@@ -430,8 +554,8 @@ shows how many there are. Measure today's rate before choosing a row.
 **Also watch:** opt-outs, complaints, "not interested" replies, and whether the
 results hold across age and income groups.
 
-**If the engine doesn't win:** keep picking messages the way we do today. The task
-processor can still help, by stopping messages about tasks that are already done.
+**If the engine doesn't win:** the task processor can still help, by stopping messages
+about tasks that are already done. The checklist needs it too.
 
 ## What won't prove it works
 
