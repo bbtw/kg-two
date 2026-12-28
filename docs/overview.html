@@ -92,6 +92,8 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
 </ol>
 <p class="note">If we don't know, we don't guess.</p>
 <p>A self-directed customer with no retirement goal on file might see "How to set a retirement goal". They would never see "You don't have a retirement goal."</p>
+<p class="note">Customers can pick an area to explore.</p>
+<p>If the 32-year-old above picks emergency savings, they see "pay off the credit card" and then "save for emergencies". Like an advisor, it says what should come first, even when that isn't what they picked.</p>
 </section>
 
 <section class="tint">
@@ -101,7 +103,7 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
   <div class="box"><h3>Whatever gets the most clicks</h3>That finds the catchiest message, not the step that helps most.</div>
   <div class="box"><h3>An AI model</h3>It would need a history of what worked, which we don't have yet. Its choices are also harder to explain.</div>
 </div>
-<p style="margin-top:20px">This uses written rules, so the same facts always give the same answer, and we can say why. We haven't yet proved it beats a simple checklist or what we do today. That is what the tests are for.</p>
+<p style="margin-top:20px">This uses written rules, so the same facts always give the same answer, and we can say why. We want to replace our old engine because this one should be easier to manage. We haven't yet proved that, or that its choices are as good, or that we need all of it. On made-up customers, a simple sort of the same yes, no, and don't-know answers picked the same first message more than 9 times in 10. If that holds for real customers, we use the simple sort.</p>
 </section>
 
 <section>
@@ -115,30 +117,35 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
 <section class="tint">
 <h2>What we know, and what we don't</h2>
 <div class="row two">
-  <div class="box"><h3>Working today</h3><ul class="plain">
-    <li>It goes from customer facts to a ranked list, start to finish.</li>
+  <div class="box"><h3>What we know</h3><ul class="plain">
+    <li>Self-directed customers finish next best action cards. With our old engine, they opened an emergency savings goal, then added their income and accounts.</li>
+    <li>The new system works from customer facts to a ranked list, start to finish.</li>
     <li>It is fast enough to run each time a customer opens a page.</li>
     <li>It gives useful results even when we know very little, like the 75-year-old above.</li>
   </ul></div>
   <div class="box"><h3>Still to prove</h3><ul class="plain">
     <li>Is our customer data complete enough? Savings and debts held elsewhere are likely the biggest gap.</li>
-    <li>Would our advisors agree with the order?</li>
-    <li>Do customers finish more because of it? We found no outside study that tests this directly. Studies of similar messages found small gains.</li>
+    <li>Would our advisors agree with the order, and use it? None have seen it yet.</li>
+    <li>Is it easier to manage than the old engine?</li>
+    <li>Do customers finish as many tasks as with the old engine? We don't expect more.</li>
   </ul></div>
 </div>
 </section>
 
 <section>
 <h2>How we would prove it</h2>
-<p>For self-directed customers, each step has to pass before we pay for the next one. The pass marks are proposals.</p>
+<p>For self-directed customers, the cheap checks come first, and the costly ones only follow if they pass. The pass marks are proposals.</p>
 <ol class="tests">
+  <li><span>Is it easier to change than the old engine?</span><b>Less than half the work</b></li>
   <li><span>Do we know enough to be specific?</span><b>For at least half of customers</b></li>
-  <li><span>Does one clear message, such as "your IRA has no beneficiary", get more people to act?</span><b>By enough to pay for this</b></li>
+  <li><span>Do enough customers need an important task we can see finished?</span><b>About 25,000 or more, for a fair live test</b></li>
+  <li><span>How many of the old engine's cards are for something already done, or not for that customer?</span><b>At least 1 in 20</b></li>
   <li><span>When we say a task is needed, are we right?</span><b>None wrong out of 150</b></li>
   <li><span>Do we have an approved message for a top-three task?</span><b>For 80% of customers</b></li>
   <li><span>Could any message do harm?</span><b>None</b></li>
 </ol>
-<p style="margin-top:20px"><strong>Then a live test with three groups:</strong> the engine's choice, a simple checklist, and what we show today. We count finished tasks, not clicks. If the checklist does as well as the engine, we use the checklist. If the engine doesn't beat today's approach, we keep what we have. The <a href="experiment-plan.md">experiment plan</a> has the details, including the tests for advised clients.</p>
+<p style="margin-top:20px"><strong>Then we choose the simplest method that works,</strong> by having advisors and compliance rate messages without knowing which method picked them. They compare it with the old engine the same way.</p>
+<p><strong>Last comes a live test:</strong> half of customers get the new method, and half get the old engine. We count important tasks finished, not clicks. The new one doesn't have to win, but if customers finish fewer, we keep the old engine. The <a href="experiment-plan.md">experiment plan</a> has the details, including the tests for advised clients.</p>
 </section>
 
 <section class="tint">
@@ -176,7 +183,7 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
  "reconfirm": 0, "due": "2026-12-31"}</code></pre>
 <p><strong>Out, for the messaging engine:</strong> every task that still matters, best first.</p>
 <pre><code>{"rank": 1, "task": "take_rmd", "state": "open", "due": "2026-12-31"}</code></pre>
-<p><code>open</code> means we know it's needed, so a message can be specific. <code>unknown</code> means only a general message fits. A task that isn't in the list shouldn't be shown.</p>
+<p><code>open</code> means we know it's needed, so a message can be specific. <code>unknown</code> means only a general message fits. <code>ask</code> means we need a fact from the customer, either their income or their accounts elsewhere, so a message can ask for it. A task that isn't in the list shouldn't be shown.</p>
 </div></details>
 
 <details><summary>What does it leave to other engines?</summary><div>
@@ -215,7 +222,7 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
 </div></details>
 
 <details><summary>How has it been tested?</summary><div>
-<p>867 automated tests pass, including ones that check the examples on this page. Others cover 300 made-up advised clients taken from no facts to nothing left to do, and 300 made-up self-directed customers with random gaps in their facts. This shows the rules work as written. It doesn't show that the rules are right, which is what the experiments are for.</p>
+<p>1,300 automated tests pass, including ones that check the examples on this page. Others cover 300 made-up advised clients taken from no facts to nothing left to do, and 300 made-up self-directed customers with random gaps in their facts. This shows the rules work as written. It doesn't show that the rules are right, which is what the experiments are for.</p>
 </div></details>
 
 <details><summary>What isn't built yet?</summary><div>

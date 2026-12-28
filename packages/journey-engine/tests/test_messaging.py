@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 from journey_engine.engine import make_plan
-from journey_engine.messaging import RankedTask, State, rank_tasks, to_json
+from journey_engine.messaging import RankedTask, State, TopicError, rank_tasks, to_json
 from journey_engine.task_list import Channel, TaskList, TaskListError, TaskRow
-from journey_engine.tasks import Area, Importance, Task, TaskTable
+from journey_engine.tasks import Area, Importance, Task, TaskTable, Topic
 
 TODAY = date(2026, 11, 15)
 OPEN = TaskRow(applies=True, completed=False, advisor=False, reconfirm=False, due=None)
@@ -108,6 +108,117 @@ def test_a_family_change_puts_a_task_first_without_saying_why() -> None:
     result = rank_tasks(TABLE, again, TODAY)
     assert (result[0].task, result[0].state) == ("small", State.UNKNOWN)
     assert "reconfirm" not in to_json(again, result)
+
+
+def with_questions(*questions: Task, **rows: TaskRow) -> list[tuple[str, State]]:
+    """Rank the usual tasks, plus "later", which needs the answer to a question."""
+    later = task("later", Importance.MEDIUM, needs=tuple(q.gives for q in questions if q.gives))
+    table = replace(TABLE, tasks=(*questions, *TABLE.tasks, later))
+    everything = {item.id: OPEN for item in table.tasks} | {"later": UNSURE} | rows
+    ranked = rank_tasks(table, replace(task_list(), rows=everything), TODAY)
+    return [(item.task, item.state) for item in ranked]
+
+
+INCOME = task("income", area="facts", gives="pay", self_directed_ask=True)
+
+
+def test_a_question_comes_right_after_the_first_unsure_task_it_would_help() -> None:
+    result = with_questions(INCOME)
+    assert result[-2:] == [("later", State.UNKNOWN), ("income", State.ASK)]
+    total = task("total_pay", needs=("pay",), gives="total_pay", calculates="total_pay")
+    assert with_questions(INCOME, total)[-1] == ("income", State.ASK)
+    through = replace(INCOME, id="other", gives="other")  # reached only through a calculation
+    total = replace(total, needs=("other",))
+    table = replace(TABLE, tasks=(through, total, task("later", needs=("total_pay",))))
+    rows = {"other": OPEN, "total_pay": UNSURE, "later": UNSURE}
+    ranked = rank_tasks(table, replace(task_list(), rows=rows), TODAY)
+    assert [item.task for item in ranked] == ["later", "other"]
+
+
+@pytest.mark.parametrize(
+    ("question", "rows"),
+    [
+        (replace(INCOME, self_directed_ask=False), {}),
+        (replace(INCOME, phase=2), {}),
+        (INCOME, {"income": DONE}),
+        (INCOME, {"income": UNSURE}),
+        (INCOME, {"later": OPEN}),  # we already know the answer it would help with
+        (INCOME, {"later": DONE}),
+    ],
+)
+def test_a_question_is_only_asked_when_the_answer_is_missing_and_useful(
+    question: Task, rows: dict[str, TaskRow]
+) -> None:
+    assert State.ASK not in {state for _, state in with_questions(question, **rows)}
+
+
+def test_a_question_holds_nothing_back_and_makes_no_task_less_certain() -> None:
+    assert ("later", State.OPEN) in with_questions(INCOME, later=OPEN)
+
+
+def in_topic(topic: Topic, **rows: TaskRow) -> list[tuple[str, State, bool]]:
+    table = replace(TABLE, topics={"picked": topic})
+    ranked = rank_tasks(table, task_list(**rows), TODAY, "picked")
+    return [(item.task, item.state, item.in_topic) for item in ranked]
+
+
+def test_a_topic_lists_its_own_tasks_and_open_steps_that_come_first() -> None:
+    saving = Topic("Saving", tasks=("save",))
+    assert in_topic(saving) == [("debt", State.OPEN, False)]  # reached through the calculation
+    assert in_topic(saving, debt=DONE, sum=DONE) == [("save", State.OPEN, True)]
+    assert in_topic(saving, debt=UNSURE) == [("save", State.UNKNOWN, True)]
+    assert in_topic(saving, save=DONE) == []  # nothing is waiting for the debt
+    assert in_topic(saving, save=SKIP) == []
+
+
+def test_a_topic_can_need_a_step_that_its_tasks_do_not() -> None:
+    small = Topic("Small", tasks=("small",), needs=("no_debt",))
+    assert in_topic(small) == [("debt", State.OPEN, False), ("small", State.OPEN, True)]
+    assert in_topic(small, debt=UNSURE) == [("small", State.OPEN, True)]
+    assert in_topic(small, debt=DONE) == [("small", State.OPEN, True)]
+
+
+def test_a_topic_can_cover_a_whole_area() -> None:
+    assert [task for task, *_ in in_topic(Topic("All", areas=("plan",)))] == list(ranked())
+
+
+def test_a_close_deadline_is_shown_whatever_they_pick() -> None:
+    small = Topic("Small", tasks=("small",))
+    soon = replace(OPEN, due=TODAY + timedelta(days=60))
+    assert in_topic(small, big=soon)[0] == ("big", State.OPEN, False)
+    later = replace(OPEN, due=TODAY + timedelta(days=61))
+    assert [task for task, *_ in in_topic(small, big=later)] == ["small"]
+
+
+def test_a_topic_asks_its_own_questions_first() -> None:
+    pay = task("income", area="facts", gives="pay", self_directed_ask=True)
+    asks = replace(TABLE.tasks[0], self_directed_ask=True)
+    topic = Topic("Small", tasks=("small",), needs=("pay",))
+    table = replace(TABLE, tasks=(asks, pay, *TABLE.tasks[1:]), topics={"picked": topic})
+
+    def ask(small: TaskRow) -> list[str]:
+        rows = {**task_list(small=small).rows, "income": OPEN}
+        ranked = rank_tasks(table, replace(task_list(), rows=rows), TODAY, "picked")
+        return [item.task for item in ranked]
+
+    assert ask(small=UNSURE) == ["small", "income", "questions"]
+    assert ask(small=OPEN) == ["small"]  # we already know, so there is nothing to ask
+    assert ask(small=DONE) == []
+
+
+def test_an_unknown_topic_is_refused() -> None:
+    table = replace(TABLE, topics={"picked": Topic("Picked", tasks=("small",))})
+    with pytest.raises(TopicError, match="no topic called other; pick from picked"):
+        rank_tasks(table, task_list(), TODAY, "other")
+
+
+def test_json_for_a_topic_says_what_is_part_of_it() -> None:
+    table = replace(TABLE, topics={"picked": Topic("Saving", tasks=("save",))})
+    made = json.loads(to_json(task_list(), rank_tasks(table, task_list(), TODAY, "picked"), "picked"))
+    assert made["topic"] == "picked"
+    assert made["tasks"] == [
+        {"rank": 1, "task": "debt", "state": "open", "due": None, "in_topic": False}
+    ]
 
 
 def test_json_for_the_messaging_engine() -> None:

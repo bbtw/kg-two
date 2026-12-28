@@ -59,6 +59,7 @@ def test_bad_lists_are_rejected(bad: str, message: str) -> None:
         (0, {}, {"phase": 0}, "confirm_household: phase must be 1 or more"),
         (0, {}, {"phase": "one"}, "confirm_household: phase must be 1 or more"),
         (0, {}, {"phase": 2}, "needs household from a later phase"),
+        (6, {}, {"self_directed_ask": True}, "only for intake tasks that give a result"),
     ],
 )
 def test_bad_tables_are_rejected(
@@ -67,7 +68,28 @@ def test_bad_tables_are_rejected(
     raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
     raw["tasks"][task].update(shared)
     raw["tasks"][task]["engine"].update(own)
-    path = tmp_path / "tasks.yaml"
+    refuse(raw, tmp_path, message)
+
+
+@pytest.mark.parametrize(
+    ("topic", "message"),
+    [
+        ({"tasks": ["magic"]}, "retirement: unknown task magic"),
+        ({"areas": ["nowhere"]}, "retirement: unknown area nowhere"),
+        ({"needs": ["magic"]}, "retirement: nothing gives magic"),
+        ({"areas": []}, "retirement: covers no task"),
+        ({"areas": ["taxes"]}, "retirement: covers no task"),  # only in a later phase
+        ({"typo": []}, "typo"),
+    ],
+)
+def test_bad_topics_are_rejected(tmp_path: Path, topic: dict[str, object], message: str) -> None:
+    raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
+    raw["topics"]["retirement"].update(topic)
+    refuse(raw, tmp_path, message)
+
+
+def refuse(raw: dict[str, Any], folder: Path, message: str) -> None:
+    path = folder / "tasks.yaml"
     path.write_text(yaml.safe_dump(raw))
     with pytest.raises(TaskError, match=message):
         load_tasks(path)

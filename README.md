@@ -40,7 +40,7 @@ uv run task-processor examples/couple_age_58.json | uv run journey-engine -
 ```json
 {
   "client": "c-1042",
-  "version": "0.14-draft",
+  "version": "0.16-draft",
   "as_of": "2026-11-15",
   "channel": "advised",
   "tasks": [
@@ -86,6 +86,7 @@ off high-interest debt, for example, says something about the client.
 | `history.py` | Saves each result for advised clients |
 | `examples/*.json` | Seven made-up clients |
 | `scripts/build_task_map.py` | Draws `docs/task-map.html` from `tasks.yaml` |
+| `scripts/check_customer_data.py` | Runs the first paper checks on real customer files, and prints totals only |
 
 If the apps are deployed separately, ship the same `tasks.yaml` with both.
 
@@ -99,7 +100,7 @@ uv run task-processor examples/self_directed_age_75.json --self-directed --today
 ```json
 {
   "client": "self_directed_age_75",
-  "version": "0.14-draft",
+  "version": "0.16-draft",
   "tasks": [
     {"rank": 1, "task": "take_rmd", "state": "open", "due": "2026-12-31"},
     {"rank": 2, "task": "confirm_beneficiaries", "state": "open", "due": null},
@@ -115,6 +116,7 @@ checks each message's task against it before showing the message:
 |---|---|
 | `open` | We know the customer needs it, so the message can be specific |
 | `unknown` | We can't be sure, so only a general message fits |
+| `ask` | We don't have this fact, or it's more than a year old, so the message can ask for it |
 | Not in the list | Nothing: it is completed, not for them, behind an open step, or in a later phase |
 
 **Phases.** Every task in `tasks.yaml` has a `phase`. Phase 1 is 31 tasks,
@@ -129,10 +131,49 @@ attention, including any a family change put in doubt, then tasks we're unsure a
 completed, then tasks that may not be for this customer. Within each group:
 importance, due date, table order.
 
+**Questions.** Two questions can be in the list: income (`confirm_income`) and accounts held
+elsewhere (`list_accounts`). Each comes right after the first task its answer would help with,
+so the customer has a reason to answer. Usually that puts "add your accounts" after "save for
+emergencies". If no task would use the answer, it isn't asked.
+
+- Income is answered once `income` is on file. Accounts are answered once `other_accounts` is,
+  so send `{}` if the customer says they have none. Both are asked again after a year.
+- When a customer adds accounts to an emergency savings goal, also send `cash_reserve` and
+  `emergency_savings_goal`. Without them, "save for emergencies" stays `unknown`.
+- "Save for emergencies" stays in the list until the goal is reached, not just opened. Once the
+  goal is open, the messaging engine should stop showing the "open a goal" message.
+- To let customers be asked another question, add `self_directed_ask: true` to it in
+  `tasks.yaml`, with a `self_directed_check` for when it has been answered.
+
+**Letting customers pick an area.** Pass what they picked, and the list covers only that:
+
+```sh
+uv run task-processor examples/starter_age_32.json --self-directed --today 2026-11-15 \
+  | uv run journey-engine - --today 2026-11-15 --topic emergency_savings
+```
+
+```json
+"topic": "emergency_savings",
+"tasks": [
+  {"rank": 1, "task": "pay_high_interest_debt", "state": "open", "due": null, "in_topic": false},
+  {"rank": 2, "task": "build_emergency_savings", "state": "open", "due": null, "in_topic": true}
+]
+```
+
+The areas are `emergency_savings` and `retirement`, under `topics` in `tasks.yaml`. The order is
+the same as in the full list. Two kinds of tasks from outside the area are added, marked
+`"in_topic": false`:
+
+- **Steps to finish first**, but only when we know they're needed. Word the message that way, such
+  as "Before building up your savings, pay off this card."
+- **Anything due within 60 days**, whatever they picked.
+
+An empty list means nothing is left in that area. To add an area, list its tasks and what it
+needs first under `topics`. No code changes.
+
 **What differs from advised clients**
 
-- Tasks don't wait for questionnaires, and questionnaires and calculations are
-  never in the list.
+- Tasks don't wait for questions, and calculations are never in the list.
 - Nothing goes to an advisor. If the customer has a partner, or we don't know, a
   "no" on a household task becomes `unknown`, because it rests on one person's facts.
 - Only a step we know is `open` holds back the tasks that build on it.
@@ -160,6 +201,9 @@ made = to_json(process(definitions, facts, client_id, Channel.SELF_DIRECTED))  #
 task_list = parse_task_list(made)  # journey engine
 answer = messaging.to_json(task_list, messaging.rank_tasks(tasks, task_list, today))
 ```
+
+If the customer picked an area, pass it to both: `rank_tasks(tasks, task_list, today, topic)` and
+`to_json(task_list, ranked, topic)`.
 
 ## What is decided here, and what isn't
 
@@ -269,7 +313,25 @@ uv run python scripts/build_task_map.py
 
 ## Testing on real data
 
-See the [experiment plan](docs/experiment-plan.md). Nothing has been run yet.
+See the [experiment plan](docs/experiment-plan.md). Nothing has been run on real data yet.
+
+Steps S1 and S6 have a script. Run it on your own systems, on a folder with one JSON file
+of facts per customer, in the same format as `examples/`. A random sample of a few
+thousand is enough:
+
+```sh
+uv run python scripts/check_customer_data.py FOLDER --today 2026-11-15
+```
+
+| Option | Use it for |
+|---|---|
+| `--today` | The date the files were made |
+| `--leave-out cash_reserve debts` | Facts we only partly know |
+| `--can-see-finished TASK ...` | Tasks our own data shows being finished. Needed to see if there are enough customers for the live test |
+| `--order FILE` | The advisor's checklist, with one task id per line |
+| `--list-bad-files FILE` | Names of files it couldn't read. They may be customer IDs, so keep this private |
+
+It sends nothing anywhere, needs at least 100 customers, and hides any group smaller than 10.
 
 ## Questions for advisors
 

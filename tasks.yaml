@@ -28,14 +28,15 @@
 #     importance   top, high, medium, or low
 #     action       shown when the task is not completed
 #     ask          shown when we don't know, if different from action
+#     self_directed_ask   for tasks in an intake area: self-directed customers can be asked too
 #
 # Tasks in an area marked intake only collect facts. Self-directed customers never
-# wait for them, and they are never sent to the messaging engine.
+# wait for them, and only those with self_directed_ask are sent to the messaging engine.
 #
 # Raise the version with every change. The engine refuses a task list made with
 # a different version.
 
-version: 0.14-draft
+version: 0.16-draft
 
 # Self-directed customers only get tasks up to this phase. Advised clients get them all.
 self_directed_phase: 1
@@ -51,6 +52,19 @@ areas:
   living: {name: Living in retirement, owner: null, approved_on: null}
   taxes: {name: Taxes, owner: null, approved_on: null}
   education: {name: Education, owner: null, approved_on: null}
+
+# What a self-directed customer can pick to explore. Each topic lists the tasks it covers, by
+# id or by area, and what it needs first, the same way a task does. A step it needs is shown
+# only when we know the customer hasn't finished it.
+topics:
+  emergency_savings:
+    name: Emergency savings
+    tasks: [build_emergency_savings]
+    needs: [income, payments_caught_up, spending_covered, no_high_interest_debt]
+  retirement:
+    name: Retirement
+    areas: [saving, strategy, preparing, living]
+    needs: [payments_caught_up]
 
 tasks:
   # --- Your facts ----------------------------------------------------------
@@ -85,10 +99,12 @@ tasks:
       applies_to: everyone
       records: [income, has_earned_income, social_security_claimed, income_without_withholding]
       done_when: income_current
+      self_directed_check: income_added
     engine:
       area: facts
       phase: 1
       importance: high
+      self_directed_ask: true
       action: Update your income. What we have is more than a year old.
       ask: What income do you have, from work, Social Security, and any other sources, and is tax withheld from all of it?
       why: Almost every other number in your plan depends on it
@@ -131,10 +147,12 @@ tasks:
         - contribution_pct
         - total_savings_pct
       done_when: accounts_current
+      self_directed_check: other_accounts_added
     engine:
       area: facts
       phase: 1
       importance: high
+      self_directed_ask: true
       action: Update your account balances and workplace plan details.
       ask: What accounts do you have, including any you inherited or that hold a lot of one company's stock, and what does your workplace plan offer?
       why: We need to know where you are starting from
@@ -176,6 +194,7 @@ tasks:
   - id: catch_up_payments
     name: Catch up on missed payments
     needs: [debts]
+    gives: payments_caught_up
     processor:
       scope: person
       applies_to: has_debts
@@ -190,6 +209,7 @@ tasks:
   - id: balance_spending
     name: Keep spending within take-home pay
     needs: [household, income, spending]
+    gives: spending_covered
     processor:
       scope: household
       applies_to: is_not_retired

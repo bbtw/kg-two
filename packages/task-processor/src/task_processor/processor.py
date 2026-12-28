@@ -1,13 +1,13 @@
 """Turn client facts into a task list: which tasks apply, and which are completed."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
 from typing import Any
 
 from task_processor import rules
-from task_processor.calculations import with_calculations
+from task_processor.calculations import CALCULATIONS, with_calculations
 from task_processor.checks import (
     CHECKS,
     DUE_DATES,
@@ -15,7 +15,7 @@ from task_processor.checks import (
     on_file,
 )
 from task_processor.definitions import Definition, DefinitionTable, Scope
-from task_processor.facts import ClientFacts, FactError, add_months
+from task_processor.facts import ClientFacts, Fact, FactError, add_months
 
 
 class Channel(StrEnum):
@@ -52,6 +52,58 @@ def process(
     facts = with_calculations(facts)
     rows = tuple(_row(task, facts, table, channel) for task in table.definitions)
     return TaskList(client, table.version, facts.today, channel, rows)
+
+
+# Without these, a check still has an answer, so they are never what is missing.
+HAS_FALLBACK = {
+    "declined",
+    "emergency_savings_goal",
+    "social_security_claim_date",
+    "social_security_eligible",
+}
+
+
+@dataclass(frozen=True)
+class _WatchedFacts(ClientFacts):
+    """Remembers every fact that was looked for and not found."""
+
+    missed: set[str] = field(default_factory=set)
+
+    def get(self, name: str) -> Fact | None:
+        fact = super().get(name)
+        if fact is None:
+            self.missed.add(name)
+        return fact
+
+
+def missing_facts(
+    table: DefinitionTable, facts: ClientFacts, channel: Channel = Channel.ADVISED
+) -> dict[str, frozenset[str]]:
+    """For each task we have no answer for, the facts we looked for and don't have.
+
+    A set can be empty, such as when the answer depends on a partner's facts.
+    """
+    known = with_calculations(facts).facts
+    found: dict[str, frozenset[str]] = {}
+    for task in table.definitions:
+        watched = _WatchedFacts(known, facts.today)
+        row = _row(task, watched, table, channel)
+        if row.applies is False or (row.applies and row.completed is not None):
+            continue
+        missed = watched.missed - HAS_FALLBACK
+        if not task.specialist:
+            missed.discard("specialist_answers")
+        for name in missed & CALCULATIONS.keys():
+            missed = missed - {name} | _missing_for_calculation(name, facts)
+        found[task.id] = frozenset(missed)
+    return found
+
+
+def _missing_for_calculation(name: str, facts: ClientFacts) -> set[str]:
+    watched = _WatchedFacts(facts.facts, facts.today)
+    if watched.value("has_partner") is False:
+        CALCULATIONS[name](watched)
+    return watched.missed
 
 
 def to_json(task_list: TaskList) -> str:

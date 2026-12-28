@@ -5,6 +5,7 @@ They cover clients without a partner. For couples, an advisor does this work,
 because one partner's facts would give a wrong answer.
 """
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
 
@@ -16,11 +17,7 @@ def with_calculations(facts: ClientFacts) -> ClientFacts:
     """Add every number we have enough facts to work out."""
     if facts.value("has_partner") is not False:
         return facts
-    results = {
-        "target_savings_pct": _target_savings_pct(facts),
-        "life_insurance_need": _life_insurance_need(facts),
-        "income_gap": _income_gap(facts),
-    }
+    results = {name: calculate(facts) for name, calculate in CALCULATIONS.items()}
     calculated = {
         name: Fact(value, facts.today, "calculated")
         for name, value in results.items()
@@ -84,3 +81,10 @@ def _need_after_benefits(facts: ClientFacts) -> float | None:
     if spending is None or social_security is None or pension is None:
         return None
     return max(0.0, spending - social_security - pension)
+
+
+CALCULATIONS: dict[str, Callable[[ClientFacts], float | None]] = {
+    "target_savings_pct": _target_savings_pct,
+    "life_insurance_need": _life_insurance_need,
+    "income_gap": _income_gap,
+}

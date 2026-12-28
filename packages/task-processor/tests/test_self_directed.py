@@ -92,6 +92,25 @@ def test_beneficiaries_are_judged_only_on_accounts_held_with_us(
     assert row(facts, "confirm_beneficiaries").completed is False  # advised: confirms them all
 
 
+@pytest.mark.parametrize(
+    ("task_id", "fact", "answer"),
+    [
+        ("confirm_income", "income", {"Salary": 60_000}),
+        ("list_accounts", "other_accounts", {"Savings": 2_000}),
+        ("list_accounts", "other_accounts", {}),  # they told us they have none
+    ],
+)
+def test_one_answer_finishes_a_question_for_a_year(
+    task_id: str, fact: str, answer: dict[str, float]
+) -> None:
+    assert self_directed(make_facts(), task_id).completed is False
+    answered = self_directed(make_facts(**{fact: answer}), task_id)
+    assert (answered.applies, answered.completed) == (True, True)
+    old = make_facts(as_of=date(2025, 11, 1), **{fact: answer})
+    assert self_directed(old, task_id).completed is False
+    assert row(make_facts(**{fact: answer}), task_id).completed is None  # advised: needs the rest
+
+
 def test_old_plans_are_unknown_until_we_are_told_about_decisions() -> None:
     facts = make_facts(old_workplace_plans=["a"])
     assert self_directed(facts, "decide_old_workplace_plans").completed is None

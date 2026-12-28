@@ -19,6 +19,7 @@ def main() -> None:
     parser.add_argument("--tasks", type=Path, default=Path("tasks.yaml"))
     parser.add_argument("--today", type=date.fromisoformat, default=date.today())
     parser.add_argument("--history", type=Path, help="file to add this result to")
+    parser.add_argument("--topic", help="what a self-directed customer picked to explore")
     parser.add_argument("--all", action="store_true", help="also show how every task was sorted")
     args = parser.parse_args()
 
@@ -29,11 +30,16 @@ def main() -> None:
         if task_list.channel is Channel.SELF_DIRECTED:
             if args.history or args.all:
                 parser.error("--history and --all are only for advised clients")
-            print(messaging.to_json(task_list, messaging.rank_tasks(table, task_list, args.today)))
+            ranked = messaging.rank_tasks(table, task_list, args.today, args.topic)
+            print(messaging.to_json(task_list, ranked, args.topic))
             return
+        if args.topic:
+            parser.error("--topic is only for self-directed customers")
         plan = make_plan(table, task_list, args.today)
     except TaskListError as error:
         sys.exit(f"Can't use this task list: {error}")
+    except messaging.TopicError as error:
+        sys.exit(f"Can't use this topic: {error}")
 
     if args.history:  # save first, so nothing is shown without a record
         history.save(args.history, task_list, plan, datetime.now(UTC))

@@ -1,6 +1,6 @@
 """The engine's part of the task table: what each task needs, how it ranks, what to say."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from enum import IntEnum
 from functools import cached_property
@@ -25,7 +25,7 @@ class Area:
     name: str
     owner: str | None
     approved_on: date | None
-    intake: bool = False  # its tasks only collect facts, so they are never a message
+    intake: bool = False  # its tasks only collect facts
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,21 @@ class Task:
     needs: tuple[str, ...] = ()  # what other tasks must give first
     gives: str | None = None  # what other tasks can need
     calculates: str | None = None  # a number worked out for the client, not a step
+    self_directed_ask: bool = False  # an intake task self-directed customers can be asked too
+
+
+@dataclass(frozen=True)
+class Topic:
+    """Something a self-directed customer can pick to explore."""
+
+    name: str
+    tasks: tuple[str, ...] = ()  # the tasks it covers, by id
+    areas: tuple[str, ...] = ()  # and by area
+    needs: tuple[str, ...] = ()  # what should be in place first
+
+    def covers(self, task: Task) -> bool:
+        """Whether the task is part of this topic."""
+        return task.id in self.tasks or task.area in self.areas
 
 
 @dataclass(frozen=True)
@@ -49,6 +64,7 @@ class TaskTable:
     areas: dict[str, Area]
     tasks: tuple[Task, ...]
     self_directed_phase: int = 1
+    topics: dict[str, Topic] = field(default_factory=dict)
 
     @cached_property
     def givers(self) -> dict[str, Task]:
@@ -76,6 +92,7 @@ def load_tasks(path: Path) -> TaskTable:
             areas={name: Area(**area) for name, area in raw["areas"].items()},
             tasks=tuple(_parse(task) for task in raw["tasks"]),
             self_directed_phase=raw["self_directed_phase"],
+            topics={name: _parse_topic(**topic) for name, topic in raw["topics"].items()},
         )
     except (KeyError, TypeError) as error:
         raise TaskError(f"{path.name}: missing or unexpected field: {error}") from error
@@ -100,6 +117,26 @@ def _parse(raw: dict[str, Any]) -> Task:
     )
 
 
+def _parse_topic(name: str, **lists: list[str]) -> Topic:
+    return Topic(name, **{field_name: tuple(items) for field_name, items in lists.items()})
+
+
+def _topic_problems(table: TaskTable) -> list[str]:
+    problems: list[str] = []
+    ids = {task.id for task in table.tasks}
+    results = {task.gives for task in table.tasks}
+    for name, topic in table.topics.items():
+        problems += [f"{name}: unknown task {task}" for task in topic.tasks if task not in ids]
+        problems += [f"{name}: unknown area {area}" for area in topic.areas if area not in table.areas]
+        problems += [f"{name}: nothing gives {need}" for need in topic.needs if need not in results]
+        if not any(
+            topic.covers(task) and task.phase <= table.self_directed_phase and not task.calculates
+            for task in table.tasks
+        ):
+            problems.append(f"{name}: covers no task that self-directed customers get")
+    return problems
+
+
 def _problems(table: TaskTable) -> list[str]:
     ids = [task.id for task in table.tasks]
     results = [task.gives for task in table.tasks if task.gives]
@@ -113,7 +150,10 @@ def _problems(table: TaskTable) -> list[str]:
     for task in table.tasks:
         if task.area not in table.areas:
             problems.append(f"{task.id}: unknown area {task.area}")
+        elif task.self_directed_ask and not (table.areas[task.area].intake and task.gives):
+            problems.append(f"{task.id}: self_directed_ask is only for intake tasks that give a result")
         problems += [f"{task.id}: nothing gives {need}" for need in task.needs if need not in results]
+    problems += _topic_problems(table)
     if not problems:
         problems += [
             f"{task.id}: phase {task.phase} needs {need} from a later phase"

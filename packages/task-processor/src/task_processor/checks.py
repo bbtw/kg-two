@@ -402,6 +402,16 @@ def income_current(facts: ClientFacts) -> bool | None:
     return on_file(facts, names, good_for_months=12, yearly=False)
 
 
+def income_added(facts: ClientFacts) -> bool | None:
+    """Has told us their income in the last year. If it isn't on file, we know they haven't."""
+    return bool(on_file(facts, ["income"], good_for_months=12, yearly=False))
+
+
+def other_accounts_added(facts: ClientFacts) -> bool | None:
+    """Has told us about accounts held elsewhere in the last year, or that they have none."""
+    return bool(on_file(facts, ["other_accounts"], good_for_months=12, yearly=False))
+
+
 def accounts_current(facts: ClientFacts) -> bool | None:
     """Accounts are on file and recent. For workers, so is the workplace plan."""
     names = [
@@ -749,7 +759,9 @@ CHECKS: dict[str, Check] = {
         has_lost_partner,
         household_current,
         income_current,
+        income_added,
         accounts_current,
+        other_accounts_added,
         insurance_current,
         payments_up_to_date,
         spending_within_take_home,

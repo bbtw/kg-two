@@ -23,10 +23,10 @@ from test_any_client import random_person
 from test_packages import run
 
 
-def visit(facts: ClientFacts) -> tuple[TaskList, tuple[RankedTask, ...]]:
+def visit(facts: ClientFacts, topic: str | None = None) -> tuple[TaskList, tuple[RankedTask, ...]]:
     made = to_json(process(DEFINITION_TABLE, facts, "c1", Channel.SELF_DIRECTED))
     task_list = parse_task_list(made)
-    return task_list, rank_tasks(TASKS, task_list, TODAY)
+    return task_list, rank_tasks(TASKS, task_list, TODAY, topic)
 
 
 FIRST_PHASE = {
@@ -34,7 +34,8 @@ FIRST_PHASE = {
     for t in TASKS.tasks
     if t.phase == 1 and not TASKS.areas[t.area].intake and not t.calculates
 }
-NOT_MESSAGES = {t.id for t in TASKS.tasks} - FIRST_PHASE
+QUESTIONS = {"confirm_income": "income", "list_accounts": "other_accounts"}
+NOT_MESSAGES = {t.id for t in TASKS.tasks} - FIRST_PHASE - QUESTIONS.keys()
 
 
 @pytest.mark.parametrize("seed", range(300))
@@ -56,13 +57,43 @@ def test_every_task_is_listed_or_has_a_reason_not_to_be(seed: int) -> None:
             for giver in givers
         )
 
+    for question, fact in QUESTIONS.items():
+        if question in listed:
+            assert listed[question].state is State.ASK and fact not in person
+            assert ranked[0].task not in QUESTIONS  # there is always a reason first
     for task_id, row in task_list.rows.items():
-        if task_id in listed:
+        if task_id in listed.keys() - QUESTIONS.keys():
             assert row.applies is not False and not row.completed
             if listed[task_id].state is State.OPEN:
                 assert (row.applies, row.completed) == (True, False)
-        elif task_id not in NOT_MESSAGES:
+        elif task_id in FIRST_PHASE:
             assert row.applies is False or row.completed or is_held_back(task_id)
+
+
+@pytest.mark.parametrize("topic", TASKS.topics)
+@pytest.mark.parametrize("seed", range(150))
+def test_a_topic_keeps_the_full_order_and_adds_only_what_comes_first(seed: int, topic: str) -> None:
+    rng = random.Random(seed)
+    share_known = rng.random()
+    person = {k: v for k, v in random_person(rng).items() if rng.random() < share_known}
+    everything = [item for item in visit(make_facts(**person))[1] if item.state is not State.ASK]
+    picked = [item for item in visit(make_facts(**person), topic)[1] if item.state is not State.ASK]
+
+    full_order = [item.task for item in everything]
+    assert [item.task for item in picked] == [t for t in full_order if t in {i.task for i in picked}]
+    covered = {t.id for t in TASKS.tasks if TASKS.topics[topic].covers(t)}
+    assert {item.task for item in picked if item.in_topic} == covered & set(full_order)
+    for item in picked:
+        assert item.in_topic or item.state is State.OPEN or item.due is not None
+
+
+def test_picking_emergency_savings_follows_the_journey_customers_finished() -> None:
+    _, ranked = visit(make_facts(), "emergency_savings")
+    assert [(item.task, item.state) for item in ranked] == [
+        ("build_emergency_savings", State.UNKNOWN),
+        ("confirm_income", State.ASK),
+        ("list_accounts", State.ASK),
+    ]
 
 
 def test_day_one_leads_with_what_we_already_know() -> None:
@@ -97,8 +128,23 @@ def test_joining_the_plan_beats_paying_debt_only_when_there_is_a_match(has_match
 
 def test_a_customer_we_know_nothing_about_gets_no_firm_claims() -> None:
     _, ranked = visit(make_facts())
-    assert ranked
-    assert {item.state for item in ranked} == {State.UNKNOWN}
+    assert {item.state for item in ranked if item.task not in QUESTIONS} == {State.UNKNOWN}
+    assert [item.task for item in ranked if item.state is State.ASK] == [
+        "list_accounts", "confirm_income",
+    ]  # fmt: skip
+
+
+def test_the_emergency_savings_journey_asks_for_accounts_next_then_moves_on() -> None:
+    facts = example("self_directed_age_75")
+    order = [item.task for item in visit(facts)[1]]
+    after_savings = order.index("build_emergency_savings") + 1
+    assert order[after_savings] == "list_accounts"
+    assert "confirm_income" in order[after_savings:]
+
+    facts = with_facts(facts, other_accounts={"Savings": 2_000}, income={"Social Security": 24_000})
+    order = [item.task for item in visit(facts)[1]]
+    assert "build_emergency_savings" in order  # until they reach the goal
+    assert not QUESTIONS.keys() & set(order)
 
 
 def test_command_line_gives_data_to_the_messaging_engine() -> None:
@@ -111,6 +157,22 @@ def test_command_line_gives_data_to_the_messaging_engine() -> None:
     refused = run("journey_engine", "-", *today, "--history", "x.jsonl", text=made.stdout)
     assert refused.returncode != 0 and refused.stdout == ""
     assert "only for advised clients" in refused.stderr
+
+
+def test_command_line_takes_a_topic_for_self_directed_customers_only() -> None:
+    today = ("--today", "2026-11-15")
+    made = run("task_processor", "examples/self_directed_age_75.json", "--self-directed", *today).stdout
+    shown = json.loads(run("journey_engine", "-", *today, "--topic", "emergency_savings", text=made).stdout)
+    assert shown["topic"] == "emergency_savings"
+    assert [(item["task"], item["in_topic"]) for item in shown["tasks"][:2]] == [
+        ("take_rmd", False),  # its deadline is close
+        ("build_emergency_savings", True),
+    ]
+    refused = run("journey_engine", "-", *today, "--topic", "travel", text=made)
+    assert refused.returncode != 0 and "pick from emergency_savings, retirement" in refused.stderr
+    advised = run("task_processor", "examples/starter_age_32.json", *today).stdout
+    refused = run("journey_engine", "-", *today, "--topic", "retirement", text=advised)
+    assert refused.returncode != 0 and "only for self-directed" in refused.stderr
 
 
 def test_first_phase_has_no_life_events_or_health_care() -> None:
@@ -149,7 +211,19 @@ def test_overview_saver_whose_savings_and_debts_we_cannot_see() -> None:
     known = {name: fact for name, fact in facts.facts.items() if name not in hidden}
     ranked = visit(replace(facts, facts=known))[1]
     assert (ranked[0].task, ranked[0].state) == ("maximize_employer_match", State.OPEN)
-    assert {item.state for item in ranked[1:]} == {State.UNKNOWN}
+    assert {item.state for item in ranked[1:]} == {State.UNKNOWN, State.ASK}
+
+
+@pytest.mark.parametrize(
+    ("topic", "first"),
+    [
+        ("emergency_savings", ["pay_high_interest_debt", "build_emergency_savings"]),
+        ("retirement", ["maximize_employer_match", "pay_high_interest_debt", "build_emergency_savings"]),
+    ],
+)
+def test_overview_saver_picks_an_area(topic: str, first: list[str]) -> None:
+    ranked = visit(example("starter_age_32"), topic)[1]
+    assert [item.task for item in ranked if item.state is State.OPEN] == first
 
 
 @pytest.mark.parametrize(
