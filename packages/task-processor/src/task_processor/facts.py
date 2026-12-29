@@ -170,7 +170,11 @@ def add_months(day: date, months: int) -> date:
 
 def load_facts(path: Path, today: date) -> ClientFacts:
     """Read a client's facts from a JSON file."""
-    raw: dict[str, dict[str, Any]] = json.loads(path.read_text())
+    return parse_facts(json.loads(path.read_text()), today)
+
+
+def parse_facts(raw: dict[str, dict[str, Any]], today: date) -> ClientFacts:
+    """Check a client's facts: each one's value, the date it was confirmed, and its source."""
     return ClientFacts({name: _parse(name, item) for name, item in raw.items()}, today)
 
 

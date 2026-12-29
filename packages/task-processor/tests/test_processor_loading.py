@@ -39,6 +39,26 @@ def test_bad_tables_are_rejected(
 
 
 @pytest.mark.parametrize(
+    ("journey", "own", "message"),
+    [
+        (0, {"any_open": ["magic"]}, "back_on_track: unknown task magic"),
+        (2, {"when": "guess"}, "guess is not a check or a yes/no fact"),
+        (2, {"when": "is_retired", "likely_when": "guess"}, "guess is not a check"),
+        (0, {"typo": 1}, "typo"),
+    ],
+)
+def test_bad_journeys_are_rejected(
+    tmp_path: Path, journey: int, own: dict[str, object], message: str
+) -> None:
+    raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
+    raw["journeys"][journey]["processor"] = own
+    path = tmp_path / "tasks.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    with pytest.raises(DefinitionError, match=message):
+        load_definitions(path)
+
+
+@pytest.mark.parametrize(
     ("name", "value", "message"),
     [
         ("incme", {}, "Unknown fact: incme"),

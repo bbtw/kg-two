@@ -27,11 +27,16 @@ header p { font-size: 20px; line-height: 1.45; margin-bottom: 20px; }
 .note { margin: 20px 0 0; font-size: 19px; font-weight: 600; line-height: 1.4; }
 a { color: var(--blue); }
 .steps, .people, .tests { margin: 0; padding: 0; list-style: none; }
-.steps li { display: grid; grid-template-columns: 32px 1fr; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 32px 1fr auto; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
 .steps .num { margin: 0; grid-row: span 2; }
 .steps b, .people b { font-size: 19px; line-height: 1.3; color: var(--deep); }
+.steps .on { grid-column: 3; grid-row: 1 / span 2; align-self: center; padding: 3px 10px; border-radius: 5px; background: var(--pale); color: var(--deep); font-size: 15px; font-weight: 600; }
 .steps .last { margin-top: 6px; padding: 16px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; }
 .steps .last b { color: #fff; } .steps .last .num { background: #fff; color: var(--blue); }
+.journeys { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; line-height: 1.45; }
+.journeys th, .journeys td { padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.journeys thead th { border-top: 0; color: var(--soft); font-size: 15px; font-weight: 600; }
+.journeys tbody th { color: var(--deep); font-weight: 700; }
 .people li { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 20px; align-items: baseline; padding: 16px 0; border-top: 1px solid var(--line); }
 .people .age { font-weight: 700; }
 .tests li { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -49,6 +54,13 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
   .four { grid-template-columns: repeat(2, 1fr); }
   .three, .two { grid-template-columns: 1fr; }
   .people li { grid-template-columns: 1fr; gap: 4px; }
+  .steps li { grid-template-columns: 32px 1fr; }
+  .steps .num { grid-row: span 3; }
+  .steps .on { grid-column: 2; grid-row: auto; justify-self: start; margin-top: 4px; }
+  .journeys thead { display: none; }
+  .journeys tr { display: block; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .journeys tr:first-child { border-top: 0; }
+  .journeys th, .journeys td { display: block; padding: 0; border: 0; }
 }
 @media (max-width: 460px) { .four { grid-template-columns: 1fr; } }
 </style>
@@ -57,146 +69,166 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
 
 <header>
 <h1>Help every customer take the right next step toward retirement</h1>
-<p>Most people have more than one thing to fix, and the order matters. This system works out what each customer should do next, from what we already know about them.</p>
-<p class="draft">Draft, December 28, 2026. Not approved for customer use.</p>
+<p>Most people have more than one thing to fix, and the order matters. This system works out each customer's situation, then gives them a short list of next steps, in the order we think an advisor would recommend.</p>
+<p class="draft">Draft, December 29, 2026. No advisor has approved it, and no customer sees it.</p>
 </header>
 
 <section>
 <h2>"Save more for retirement" can be the wrong message</h2>
-<p>Take a 32-year-old who earns $68,000. They have $1,200 in savings and owe $7,500 on a credit card. As they finish each step, the system moves them to the next one:</p>
+<p>Take a 32-year-old who earns $68,000. They have $1,200 in savings and owe $7,500 on a credit card. As they finish each step, the system moves them to the next one, and to a new journey when their situation changes:</p>
 <ol class="steps">
-  <li><span class="num">1</span><b>Get the full employer match</b><span>They put in 3%, and their employer matches up to 5%.</span></li>
-  <li><span class="num">2</span><b>Pay off the credit card</b><span>At 24% interest, it costs more than most investments are likely to earn.</span></li>
-  <li><span class="num">3</span><b>Save for emergencies</b><span>Their goal is $9,000, so a surprise bill doesn't become new debt.</span></li>
-  <li class="last"><span class="num">4</span><b>Raise retirement savings</b><span>Now they're ready. Sent today, this message would be three steps early.</span></li>
+  <li><span class="num">1</span><b>Get the full employer match</b><span>They put in 3%, and their employer matches up to 5%.</span><span class="on">Pay off expensive debt</span></li>
+  <li><span class="num">2</span><b>Pay off the credit card</b><span>At 24% interest, it costs more than most investments are likely to earn.</span><span class="on">Pay off expensive debt</span></li>
+  <li><span class="num">3</span><b>Save for emergencies</b><span>Their goal is $9,000, so a surprise bill doesn't become new debt.</span><span class="on">Build a safety net</span></li>
+  <li class="last"><span class="num">4</span><b>Raise retirement savings</b><span>Now they're ready. Sent today, this message would be three steps early.</span><span class="on">Save enough for retirement</span></li>
 </ol>
-<p style="margin-top:20px"><strong>What if we can't see their credit card or savings?</strong> The employer match still comes first, because we're sure about it. Messages about savings and debt stay general.</p>
+<p class="note">Every journey comes with a one-sentence reason.</p>
+<p>For this customer: "You're paying off expensive debt, but the match comes first, because it's money you'd otherwise lose." Being easier to explain is the main reason for this design. Our old engine works from a knowledge graph with many paths through it. Most of them don't matter, and people have to keep explaining them.</p>
 </section>
 
 <section class="tint">
+<h2>Six journeys, one at a time</h2>
+<p>A journey is a short, straight line of steps for one situation. We check the situations from top to bottom, and the first one that fits is the customer's journey. Steps they've finished, or that aren't for them, are skipped.</p>
+<table class="journeys" style="margin-top:20px">
+<thead><tr><th scope="col">If the customer</th><th scope="col">Their journey is</th><th scope="col">The steps, in order</th></tr></thead>
+<tbody>
+<tr><td>Is behind on payments, or spends more than they take home</td><th scope="row">Get back on track</th><td>Catch up on payments, then bring spending down</td></tr>
+<tr><td>Has high-interest debt</td><th scope="row">Pay off expensive debt</th><td>Join the plan at work, get the full match, pay off the debt</td></tr>
+<tr><td>Has retired</td><th scope="row">Make the money last</th><td>Take required withdrawals, settle Social Security, any pension, and health coverage, then plan withdrawals and check the money lasts</td></tr>
+<tr><td>Will retire within 5 years</td><th scope="row">Get ready to retire</th><td>Join the plan at work, get the full match, set a goal, settle Social Security and any pension, then test the budget and plan health coverage</td></tr>
+<tr><td>Is short on emergency savings</td><th scope="row">Build a safety net</th><td>Join the plan at work, get the full match, save for emergencies</td></tr>
+<tr><td>Is none of these</td><th scope="row">Save enough for retirement</th><td>Join a plan or open an account, get the full match, set a goal, raise savings, choose an investment mix</td></tr>
+</tbody>
+</table>
+<p class="note">A deadline within 60 days always goes first, whatever journey they're on.</p>
+<p>Customers with an advisor and customers without one get the same six. We wrote them from general planning practice, so advisors still have to correct them.</p>
+</section>
+
+<section>
 <h2>A different customer gets a different first step</h2>
 <ol class="people">
-  <li><span class="age">Age 45</span><span>Earns $120,000. Puts in 3%, and their employer matches up to 6%.</span><b>Get the full employer match</b></li>
-  <li><span class="age">Age 63</span><span>Plans to retire next year, and hasn't claimed Social Security.</span><b>Decide when to claim Social Security</b></li>
-  <li><span class="age">Age 75</span><span>We know only about their IRA. This year's required withdrawal hasn't been taken.</span><div><b>Take the withdrawal by December 31</b><br>Then add a beneficiary, because the IRA has none.</div></li>
+  <li><span class="age">Age 45</span><span>Earns $120,000. Puts in 3%, and their employer matches up to 6%.</span><div><b>Get the full employer match</b><br>Journey: Save enough for retirement</div></li>
+  <li><span class="age">Age 63</span><span>Plans to retire next year, and hasn't claimed Social Security.</span><div><b>Decide when to claim Social Security</b><br>Journey: Get ready to retire</div></li>
+  <li><span class="age">Age 75</span><span>We know only their age and about their IRA. This year's required withdrawal hasn't been taken.</span><div><b>Take the withdrawal by December 31</b><br>Journey: Make the money last. We guessed this one from their age.</div></li>
 </ol>
 <p class="note">These are actual results from the working system, using made-up customers.</p>
 </section>
 
-<section>
+<section class="tint">
 <h2>How it works</h2>
 <ol class="row three">
   <li class="box"><span class="num">1</span><h3>Check each task</h3>Is it for this customer? Is it done? The answer is yes, no, or don't know.</li>
-  <li class="box"><span class="num">2</span><h3>Put them in order</h3>Close deadlines come first, then what matters most. Later steps wait for earlier ones.</li>
-  <li class="box"><span class="num">3</span><h3>Show the customer</h3>Advised clients see next steps. Self-directed customers see a message our messaging engine picks.</li>
+  <li class="box"><span class="num">2</span><h3>Find their journey</h3>The first situation that fits decides it. If a missing fact could change the answer, we mark it as a guess.</li>
+  <li class="box"><span class="num">3</span><h3>List the next steps</h3>Every step left, in order. Each one becomes a card in the system we already have.</li>
 </ol>
-<p class="note">If we don't know, we don't guess.</p>
-<p>A self-directed customer with no retirement goal on file might see "How to set a retirement goal". They would never see "You don't have a retirement goal."</p>
-<p class="note">Customers can pick an area to explore.</p>
-<p>If the 32-year-old above picks emergency savings, they see "pay off the credit card" and then "save for emergencies". Like an advisor, it says what should come first, even when that isn't what they picked.</p>
-</section>
-
-<section class="tint">
-<h2>Why not something simpler?</h2>
-<div class="row three">
-  <div class="box"><h3>One checklist for everyone</h3>It can skip what's done, but it can't move a December 31 deadline to the top.</div>
-  <div class="box"><h3>Whatever gets the most clicks</h3>That finds the catchiest message, not the step that helps most.</div>
-  <div class="box"><h3>An AI model</h3>It would need a history of what worked, which we don't have yet. Its choices are also harder to explain.</div>
-</div>
-<p style="margin-top:20px">This uses written rules, so the same facts always give the same answer, and we can say why. We want to replace our old engine because this one should be easier to manage. We haven't yet proved that, or that its choices are as good, or that we need all of it. On made-up customers, a simple sort of the same yes, no, and don't-know answers picked the same first message more than 9 times in 10. If that holds for real customers, we use the simple sort.</p>
+<p style="margin-top:20px">The marketing and compliance filter stays, and still decides whether a customer can see a card. The model that predicts clicks would no longer choose the step. It would only choose between approved wordings for it.</p>
+<p class="note">When we don't know something, we don't say it.</p>
+<p>A customer with no retirement goal on file might see "How to set a retirement goal". They should never see "You don't have a retirement goal." The step keeps its place, and only the wording changes.</p>
+<p class="note">A guess can still get the order wrong.</p>
+<p>Suppose we can't see the 32-year-old's credit card or savings. The employer match still comes first, but "raise retirement savings" comes second, which is too early for them. Because we can't rule out debt, that card could only say "See if you're saving enough". We plan to ask one question as well, such as "Do you carry a credit card balance?" That isn't built yet. It's also why our first check is how many customers we know enough about.</p>
 </section>
 
 <section>
-<h2>Where we would start</h2>
-<div class="row two">
-  <div class="box"><h3>First: saving and retirement</h3>31 tasks, from building savings and getting the employer match to taking withdrawals. It also covers missing beneficiaries on accounts held with us. Account data covers some of it. Savings, debts, and spending elsewhere are harder to see.</div>
-  <div class="box"><h3>Later: with advisors</h3>Life events and health care usually aren't in our data, so an advisor would have to ask. Insurance, tax, education, and other estate tasks also come later.</div>
+<h2>Why not something else?</h2>
+<div class="row three">
+  <div class="box"><h3>One checklist for everyone</h3>It's even easier to explain, and it may turn out to be good enough. But it gives a 32-year-old with card debt and a 63-year-old about to retire the same order.</div>
+  <div class="box"><h3>Whatever gets the most clicks</h3>That finds the catchiest card, not the step that helps most.</div>
+  <div class="box"><h3>An AI model</h3>It would need a history of what worked, which we don't have yet. Its choices are also harder to explain.</div>
 </div>
+<p style="margin-top:20px">Journeys are written rules, so the same facts always give the same answer, and we can say why. But easy to explain doesn't mean right. On made-up customers, a simple checklist often starts with a different step, so reviewers will compare the two without knowing which is which. If they don't clearly prefer the journeys, we use the checklist.</p>
 </section>
 
 <section class="tint">
+<h2>What it covers, and what it doesn't</h2>
+<div class="row two">
+  <div class="box"><h3>First: saving and retirement</h3>31 tasks, from building savings and getting the employer match to taking withdrawals, plus health coverage before Medicare. Of these 32, 20 are journey steps. The other 12, such as naming beneficiaries, show as single cards.</div>
+  <div class="box"><h3>Not in any journey</h3>Life and disability insurance, wills, a new child, divorce, losing a partner, taxes, and paying for education. An advisor would raise these too, so don't describe the six journeys as everything an advisor would recommend.</div>
+</div>
+</section>
+
+<section>
 <h2>What we know, and what we don't</h2>
 <div class="row two">
   <div class="box"><h3>What we know</h3><ul class="plain">
-    <li>Self-directed customers finish next best action cards. With our old engine, they opened an emergency savings goal, then added their income and accounts.</li>
-    <li>The new system works from customer facts to a ranked list, start to finish.</li>
+    <li>Customers without an advisor do finish next best action cards. With our old engine, they opened an emergency savings goal, then added their income and accounts.</li>
+    <li>The new system works from customer facts to a list of next steps, start to finish.</li>
     <li>It is fast enough to run each time a customer opens a page.</li>
-    <li>It gives useful results even when we know very little, like the 75-year-old above.</li>
+    <li>It can give a useful first step even when we know very little, like the 75-year-old above.</li>
   </ul></div>
   <div class="box"><h3>Still to prove</h3><ul class="plain">
-    <li>Is our customer data complete enough? Savings and debts held elsewhere are likely the biggest gap.</li>
-    <li>Would our advisors agree with the order, and use it? None have seen it yet.</li>
-    <li>Is it easier to manage than the old engine?</li>
+    <li>Do we know enough to tell which journey each customer is on? Savings and debts held elsewhere are likely the biggest gap.</li>
+    <li>Do advisors agree with the journeys? None have seen them yet.</li>
+    <li>Are they really easier to explain? Once an advisor approves them, people who explain cards today will try, for 20 made-up customers.</li>
     <li>Do customers finish as many tasks as with the old engine? We don't expect more.</li>
   </ul></div>
 </div>
 </section>
 
-<section>
+<section class="tint">
 <h2>How we would prove it</h2>
-<p>For self-directed customers, the cheap checks come first, and the costly ones only follow if they pass. The pass marks are proposals.</p>
+<p>These come first, and can run at the same time. None of them contacts a customer. The pass marks are proposals.</p>
 <ol class="tests">
-  <li><span>Is it easier to change than the old engine?</span><b>Less than half the work</b></li>
-  <li><span>Do we know enough to be specific?</span><b>For at least half of customers</b></li>
-  <li><span>Do enough customers need an important task we can see finished?</span><b>About 25,000 or more, for a fair live test</b></li>
-  <li><span>How many of the old engine's cards are for something already done, or not for that customer?</span><b>At least 1 in 20</b></li>
-  <li><span>When we say a task is needed, are we right?</span><b>None wrong out of 150</b></li>
-  <li><span>Do we have an approved message for a top-three task?</span><b>For 80% of customers</b></li>
-  <li><span>Could any message do harm?</span><b>None</b></li>
+  <li><span>Do our facts tell us which journey each customer is on, without guessing?</span><b>For at least half of customers</b></li>
+  <li><span>What would three advisors change about the journeys, their order, and our limits?</span><b>Their changes are settled, and one of them approves</b></li>
+  <li><span>Do they think any of it could leave a customer worse off?</span><b>Nothing left that could</b></li>
+  <li><span>How often does the old engine pass over a missed payment or a close deadline?</span><b>At 1 time in 10, fix it now, whether or not we switch</b></li>
 </ol>
-<p style="margin-top:20px"><strong>Then we choose the simplest method that works,</strong> by having advisors and compliance rate messages without knowing which method picked them. They compare it with the old engine the same way.</p>
-<p><strong>Last comes a live test:</strong> half of customers get the new method, and half get the old engine. We count important tasks finished, not clicks. The new one doesn't have to win, but if customers finish fewer, we keep the old engine. The <a href="experiment-plan.md">experiment plan</a> has the details, including the tests for advised clients.</p>
+<p style="margin-top:20px"><strong>If those pass, we build the rest and check it on real customers.</strong> For example, when we say a customer needs something, none should be wrong out of 150. Then advisors and compliance rate cards without knowing which method picked them: the journeys, the checklist, or the old engine.</p>
+<p><strong>Last comes a live test:</strong> half of customers get the new method, and half get the old engine. We count important tasks finished, not clicks. The new one doesn't have to win, but if we can't rule out a real drop, we keep the old engine. The <a href="experiment-plan.md">experiment plan</a> has the details, including the tests for clients who have an advisor.</p>
 </section>
 
-<section class="tint">
+<section>
 <h2>What we need to begin</h2>
 <div class="row two">
-  <div class="box"><h3>Data team</h3>A list of the customer fields we hold. Names of fields only, no customer data.</div>
-  <div class="box"><h3>Compliance</h3>One early answer: may we choose a message for a customer based on their own data?</div>
-  <div class="box"><h3>Advisors</h3>One hour. Pick the top three steps for five customers, before seeing what the system picks.</div>
-  <div class="box"><h3>Messaging team</h3>Label each saving and retirement message with the task it supports.</div>
+  <div class="box"><h3>Data team</h3>One answer first: does the customer financial profile say whether someone is behind on payments? If not, we can place almost nobody without guessing. Then run our script on your own systems. It prints totals only.</div>
+  <div class="box"><h3>Compliance</h3>Two early answers. May we choose a card for a customer based on their own data? And may a card ask about their debts and when they plan to retire?</div>
+  <div class="box"><h3>Advisors</h3>Three who didn't work on the journeys. Each reviews all six, and tells us what they'd change.</div>
+  <div class="box"><h3>Messaging team</h3>The names of all the cards, and the old engine's saved lists from before and after the marketing and compliance filter.</div>
 </div>
 </section>
 
-<section>
+<section class="tint">
 <h2>Technical details</h2>
 <p>For anyone who wants to know more. Click a question to open it.</p>
-<details><summary>Which tasks are in the first phase?</summary><div>
-<p><strong>Everyday savings and debt (6):</strong> catch up on missed payments, keep spending within take-home pay, pay off high-interest debt, save for emergencies, check for benefits and tax credits, choose a student loan plan.</p>
-<p><strong>Saving for retirement (7):</strong> join the employer's plan, get the full employer match, set a retirement goal, get a Social Security estimate, get a pension estimate, raise retirement savings, open a retirement account.</p>
-<p><strong>Retirement savings strategy (8):</strong> choose which accounts to save in, choose pre-tax or Roth, make this year's IRA contribution, turn on automatic yearly increases, use catch-up contributions, choose an investment mix, bring investments back to it, decide on old employer plans.</p>
-<p><strong>Getting ready to retire (3):</strong> decide when to claim Social Security, choose a pension payout, test the retirement budget.</p>
-<p><strong>Living in retirement (6):</strong> set a withdrawal plan, check the money will last, take the first required withdrawal, take this year's required withdrawal, set a cash reserve and investment mix, plan for a surviving partner.</p>
+<details><summary>Which tasks are covered?</summary><div>
+<p>A star marks a journey step. The rest are single cards.</p>
+<p><strong>Everyday savings and debt (6):</strong> catch up on missed payments*, keep spending within take-home pay*, pay off high-interest debt*, save for emergencies*, check for benefits and tax credits, choose a student loan plan.</p>
+<p><strong>Saving for retirement (7):</strong> join the employer's plan*, get the full employer match*, set a retirement goal*, get a Social Security estimate*, get a pension estimate, raise retirement savings*, open a retirement account*.</p>
+<p><strong>Retirement savings strategy (8):</strong> choose which accounts to save in, choose pre-tax or Roth, make this year's IRA contribution, turn on automatic yearly increases, use catch-up contributions, choose an investment mix*, bring investments back to it, decide on old employer plans.</p>
+<p><strong>Getting ready to retire (3):</strong> decide when to claim Social Security*, choose a pension payout*, test the retirement budget*.</p>
+<p><strong>Living in retirement (6):</strong> set a withdrawal plan*, check the money will last*, take the first required withdrawal*, take this year's required withdrawal*, set a cash reserve and investment mix*, plan for a surviving partner.</p>
 <p><strong>Estate (1):</strong> add a beneficiary to accounts held with us.</p>
-<p>Each task has a phase in <code>tasks.yaml</code>, and one setting controls which phases self-directed customers get. Rules for the later tasks are already written.</p>
+<p><strong>Added by the journeys (1):</strong> plan health coverage before Medicare*.</p>
+<p>Each task has a phase in <code>tasks.yaml</code>, and one setting controls which phases customers without an advisor get. Rules for the later tasks are already written, and clients with an advisor get those as single cards too.</p>
 </div></details>
 
 <details><summary>How is it built?</summary><div>
-<p>Two small Python packages that share no code. The <strong>task processor</strong> does step 1 and the <strong>journey engine</strong> does step 2. Only JSON passes between them, so they can be deployed separately.</p>
-<p>Both read one file, <code>tasks.yaml</code>, which defines every task. They keep nothing between runs and need no database. The engine refuses a task list that is more than a day old, incomplete, or made with a different version of that file.</p>
+<p>Two small Python packages that share no code. The <strong>task processor</strong> checks each task and finds the journey. The <strong>journey engine</strong> lists the next steps. Only JSON passes between them, so they can be deployed separately.</p>
+<p>Both read one file, <code>tasks.yaml</code>, which defines every task and journey. They keep nothing between runs and need no database. The engine refuses a task list that is more than a day old, incomplete, or made with a different version of that file.</p>
 </div></details>
 
 <details><summary>What goes in, and what comes out?</summary><div>
 <p><strong>In:</strong> more than 80 possible facts per customer, each with a value, the date it was confirmed, and its source. Any fact can be missing.</p>
-<p><strong>Between the two apps:</strong> 1, 0, or null (don't know) for each task.</p>
+<p><strong>Between the two apps:</strong> the journey, whether we're sure of it, and 1, 0, or null (don't know) for each task.</p>
 <pre><code>{"task": "take_rmd", "applies": 1, "completed": 0, "advisor": 0,
  "reconfirm": 0, "due": "2026-12-31"}</code></pre>
-<p><strong>Out, for the messaging engine:</strong> every task that still matters, best first.</p>
-<pre><code>{"rank": 1, "task": "take_rmd", "state": "open", "due": "2026-12-31"}</code></pre>
-<p><code>open</code> means we know it's needed, so a message can be specific. <code>unknown</code> means only a general message fits. <code>ask</code> means we need a fact from the customer, either their income or their accounts elsewhere, so a message can ask for it. A task that isn't in the list shouldn't be shown.</p>
+<p><strong>Out:</strong> the journey with its one-sentence reason, then every step left, in order. Single cards come in a separate list.</p>
+<pre><code>{"task": "take_rmd", "state": "open", "due": "2026-12-31",
+ "in_journey": true, "advisor": false}</code></pre>
+<p><code>open</code> means our facts say it's needed now, so a card can be specific. <code>unknown</code> means only a general card fits, such as "check" or "see if". When <code>advisor</code> is true, it's a task for the advisor, and the client should never see it.</p>
 </div></details>
 
 <details><summary>What does it leave to other engines?</summary><div>
 <p>This system decides <strong>what is next</strong>. It handles simple checks itself, such as whether a contribution reaches the employer match.</p>
 <p><strong>How</strong> to do something complicated belongs to an engine built for it. For required withdrawals, that engine works out which accounts, how much, and the tax effect. It tells us only three things: does this apply, is it done, and when is it due.</p>
 <pre><code>{"take_rmd": {"applies": true, "completed": false, "due": "2026-12-31"}}</code></pre>
-<p>We rank that against everything else. If the answer is missing or more than a day old, we treat it as "don't know".</p>
+<p>If it's due within 60 days, it goes to the top of the list. If the answer is missing or more than a day old, we treat it as "don't know".</p>
 </div></details>
 
 <details><summary>How does it work out the order?</summary><div>
-<p>Each task lists what it needs and what it gives. "Raise retirement savings" needs emergency savings, and "Save for emergencies" gives it. The engine works out the order from that.</p>
-<p>So this isn't a knowledge graph with links to draw and maintain. Adding a task means adding one entry, not rewiring others. The <a href="task-map.html">task map</a> shows how they connect.</p>
-<p>For self-directed customers, a task waits only for a step we know is still open. If we don't know about a customer's debts, that doesn't block savings messages.</p>
+<p>Each journey is a list of steps in <code>tasks.yaml</code>, and the order in the list is the order customers get. Close deadlines go ahead of it.</p>
+<p>Single cards come by importance. A few aren't shown until something else is settled. For example, the card for an IRA contribution waits until we know there are no missed payments, overspending, high-interest debt, or low emergency savings.</p>
+<p>Our first version worked out the order from links between tasks instead. It's still in the code, and still what runs unless you ask for journeys. The <a href="task-map.html">task map</a> shows those links. We'd remove them once the first checks pass and an advisor approves the journeys.</p>
 </div></details>
 
 <details><summary>Is it fast enough to run on every page visit?</summary><div>
@@ -207,32 +239,44 @@ pre { overflow-x: auto; margin: 0 0 14px; padding: 12px 14px; background: var(--
 <details><summary>What if our data is missing, old, or partial?</summary><div>
 <ul>
   <li><strong>Missing:</strong> the answer is "don't know", never "no".</li>
+  <li><strong>Not sure if they've retired, or when they will:</strong> we go by age. From 65, we assume they've retired. From 60, we assume they will soon. If we don't know their age either, they get "Save enough for retirement". The journey is marked as a guess.</li>
+  <li><strong>Couples:</strong> one partner's facts often aren't enough, so their journey can stay a guess until an advisor confirms their spending and savings.</li>
   <li><strong>Old:</strong> many facts expire, so their tasks reopen. Household details, for example, last a year.</li>
   <li><strong>Partial:</strong> leave the fact out. If a customer has no cash with us but may bank elsewhere, sending $0 would lead to a false message.</li>
 </ul>
 </div></details>
 
 <details><summary>What about privacy and audit?</summary><div>
-<p>The engine and messaging engine receive no amounts or birth dates, only internal IDs, task answers, and due dates. That is still private: a task about missed payments says something about a customer.</p>
-<p>For advised clients, the engine can save each task list with the exact wording shown. For self-directed customers, the messaging engine has to save the ranked list and the message. Neither record includes the facts behind each answer, so compliance should say whether it needs them.</p>
+<p>The journey engine and the cards receive no amounts or birth dates, only internal IDs, the journey, task answers, and due dates. That is still private: a journey called "Pay off expensive debt" says something about a customer.</p>
+<p>Nothing saves the journeys yet. Before any customer sees one, we need to save the journey, the steps, and the card shown. Compliance should also say whether it needs the facts behind each answer.</p>
 </div></details>
 
-<details><summary>How do we change a rule or add a task?</summary><div>
-<p>Tasks, importance, and wording are in <code>tasks.yaml</code>. Limits are in each package's <code>rules.py</code>. Any change should raise the version number, which is saved with every result. A new kind of check needs a few lines of Python and a test.</p>
+<details><summary>How do we change a rule, a task, or a journey?</summary><div>
+<p>Tasks, journeys, importance, and wording are in <code>tasks.yaml</code>. Limits are in each package's <code>rules.py</code>. Any change should raise the version number, which is saved with every result. A new kind of check needs a few lines of Python and a test.</p>
 </div></details>
 
 <details><summary>How has it been tested?</summary><div>
-<p>1,300 automated tests pass, including ones that check the examples on this page. Others cover 300 made-up advised clients taken from no facts to nothing left to do, and 300 made-up self-directed customers with random gaps in their facts. This shows the rules work as written. It doesn't show that the rules are right, which is what the experiments are for.</p>
+<p>1,709 automated tests pass, including ones that check the examples on this page. Others cover 300 made-up advised clients taken from no facts to nothing left to do, and 300 made-up customers without an advisor, with random gaps in their facts. For the journeys, 150 made-up people, each tested with and without an advisor, check that no task disappears without a reason. This shows the rules work as written. It doesn't show that the rules are right, which is what the experiments are for.</p>
 </div></details>
 
 <details><summary>What isn't built yet?</summary><div>
+<p><strong>For the journeys,</strong> once the first checks pass and an advisor approves them:</p>
 <ul>
-  <li>The connections to our customer data, the messaging engine, and an engine for required withdrawals.</li>
-  <li>A block on unapproved tasks. The command line only prints a warning for advised clients.</li>
+  <li>The one question we'd ask when we're guessing.</li>
+  <li>A small savings cushion as the first step, before paying off debt.</li>
+  <li>A withdrawal plan before someone retires, not only after.</li>
+  <li>Steps people can finish in one sitting, such as "set a monthly payoff amount" instead of "pay off the debt".</li>
+  <li>Saving each journey shown, and removing the old links between tasks.</li>
+</ul>
+<p><strong>For the whole system:</strong></p>
+<ul>
+  <li>The connections to our customer data, the cards, and an engine for required withdrawals.</li>
+  <li>A block on unapproved tasks and journeys. The command line only prints a warning for clients with an advisor, and none at all for the journeys.</li>
   <li>Household data that combines both partners.</li>
-  <li>Ranking by dollar value.</li>
+  <li>Ranking single cards by dollar value.</li>
   <li>Tasks for buying a home, owning a business, caring for a parent, and a few others.</li>
 </ul>
+<p>The <a href="journeys-draft.md">journeys draft</a> has the reasons behind each journey and the open questions.</p>
 <p>The <a href="../README.md">README</a> has the commands, data formats, and full list of gaps.</p>
 </div></details>
 </section>

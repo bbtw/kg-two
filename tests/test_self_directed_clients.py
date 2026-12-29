@@ -182,10 +182,10 @@ def test_first_phase_has_no_life_events_or_health_care() -> None:
     assert [task for task in FIRST_PHASE if any(word in task.split("_") for word in words)] == []
 
 
-# --- The examples in docs/overview.html. If one of these fails, change the page too. ---
+# --- The same customers as in docs/overview.html, with today's ranking instead of journeys. ---
 
 
-def test_overview_saver_moves_through_the_steps_in_order() -> None:
+def test_saver_moves_through_the_steps_in_order() -> None:
     facts = example("starter_age_32")
     steps: list[tuple[str, dict[str, object]]] = [
         ("maximize_employer_match", {"contribution_pct": 5, "total_savings_pct": 6.5}),
@@ -201,7 +201,7 @@ def test_overview_saver_moves_through_the_steps_in_order() -> None:
     assert (ranked[0].task, ranked[0].state) == ("raise_retirement_savings", State.OPEN)
 
 
-def test_overview_saver_whose_savings_and_debts_we_cannot_see() -> None:
+def test_saver_whose_savings_and_debts_we_cannot_see() -> None:
     facts = example("starter_age_32")
     hidden = {
         "cash_reserve", "other_accounts", "debts", "behind_on_payments", "has_student_loans",
@@ -221,7 +221,7 @@ def test_overview_saver_whose_savings_and_debts_we_cannot_see() -> None:
         ("retirement", ["maximize_employer_match", "pay_high_interest_debt", "build_emergency_savings"]),
     ],
 )
-def test_overview_saver_picks_an_area(topic: str, first: list[str]) -> None:
+def test_saver_picks_an_area(topic: str, first: list[str]) -> None:
     ranked = visit(example("starter_age_32"), topic)[1]
     assert [item.task for item in ranked if item.state is State.OPEN] == first
 
@@ -234,6 +234,6 @@ def test_overview_saver_picks_an_area(topic: str, first: list[str]) -> None:
         ("self_directed_age_75", "take_rmd"),
     ],
 )
-def test_overview_first_task_for_each_customer(name: str, first: str) -> None:
+def test_first_task_for_each_customer(name: str, first: str) -> None:
     top = visit(example(name))[1][0]
     assert (top.task, top.state) == (first, State.OPEN)

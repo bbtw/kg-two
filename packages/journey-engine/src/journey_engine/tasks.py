@@ -59,12 +59,24 @@ class Topic:
 
 
 @dataclass(frozen=True)
+class Journey:
+    """A short, straight line of steps for customers in the same situation."""
+
+    id: str
+    name: str
+    why: str  # one sentence that explains the order
+    steps: tuple[str, ...]  # task ids, in order
+
+
+@dataclass(frozen=True)
 class TaskTable:
     version: str
     areas: dict[str, Area]
     tasks: tuple[Task, ...]
     self_directed_phase: int = 1
     topics: dict[str, Topic] = field(default_factory=dict)
+    journeys: tuple[Journey, ...] = ()
+    wait_for: dict[str, tuple[str, ...]] = field(default_factory=dict)  # task -> what to finish first
 
     @cached_property
     def givers(self) -> dict[str, Task]:
@@ -93,6 +105,8 @@ def load_tasks(path: Path) -> TaskTable:
             tasks=tuple(_parse(task) for task in raw["tasks"]),
             self_directed_phase=raw["self_directed_phase"],
             topics={name: _parse_topic(**topic) for name, topic in raw["topics"].items()},
+            journeys=tuple(_parse_journey(journey) for journey in raw["journeys"]),
+            wait_for={task: tuple(first) for task, first in raw["wait_for"].items()},
         )
     except (KeyError, TypeError) as error:
         raise TaskError(f"{path.name}: missing or unexpected field: {error}") from error
@@ -119,6 +133,20 @@ def _parse(raw: dict[str, Any]) -> Task:
 
 def _parse_topic(name: str, **lists: list[str]) -> Topic:
     return Topic(name, **{field_name: tuple(items) for field_name, items in lists.items()})
+
+
+def _parse_journey(raw: dict[str, Any]) -> Journey:
+    own = raw["engine"]
+    return Journey(**{"id": raw["id"], **own, "steps": tuple(own["steps"])})
+
+
+def _journey_problems(table: TaskTable) -> list[str]:
+    steps = {
+        task.id for task in table.tasks if not task.calculates and not table.areas[task.area].intake
+    }
+    named = [(journey.id, task) for journey in table.journeys for task in journey.steps]
+    named += [("wait_for", task) for first in table.wait_for.items() for task in (first[0], *first[1])]
+    return [f"{where}: {task} is not a step" for where, task in named if task not in steps]
 
 
 def _topic_problems(table: TaskTable) -> list[str]:
@@ -155,6 +183,7 @@ def _problems(table: TaskTable) -> list[str]:
         problems += [f"{task.id}: nothing gives {need}" for need in task.needs if need not in results]
     problems += _topic_problems(table)
     if not problems:
+        problems += _journey_problems(table)
         problems += [
             f"{task.id}: phase {task.phase} needs {need} from a later phase"
             for task in table.tasks

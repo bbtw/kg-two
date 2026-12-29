@@ -2,6 +2,9 @@
 
 For a plain-language summary, open [docs/overview.html](docs/overview.html) in a browser.
 To see which tasks come before others, open [docs/task-map.html](docs/task-map.html).
+To change a customer's facts and watch their steps change, open
+[docs/try-a-customer.html](docs/try-a-customer.html). Don't show that one to anyone before they take the
+explaining test in `docs/advisor-packet/`, or you won't know if the journeys explain themselves.
 
 Two small apps that work out what a client should do next:
 
@@ -40,9 +43,11 @@ uv run task-processor examples/couple_age_58.json | uv run journey-engine -
 ```json
 {
   "client": "c-1042",
-  "version": "0.16-draft",
+  "version": "0.19-draft",
   "as_of": "2026-11-15",
   "channel": "advised",
+  "journey": "make_the_money_last",
+  "journey_certain": 1,
   "tasks": [
     {"task": "take_rmd", "applies": 1, "completed": 0, "advisor": 0, "reconfirm": 0, "due": "2026-12-31"}
   ]
@@ -56,6 +61,9 @@ uv run task-processor examples/couple_age_58.json | uv run journey-engine -
 | `advisor` | 1 if an advisor has to do it, because one partner's facts aren't enough or it is a calculation |
 | `reconfirm` | 1 if a family change put it in doubt, so the client should be asked soon |
 | `due` | Its deadline, if we know the task is for this client and it isn't completed, or null |
+
+`journey` is the [journey](#journeys) that fits them.
+`journey_certain` is 1 if we're sure, and 0 if a missing fact could change it.
 
 `channel` is `advised` or `self_directed`. The engine refuses a list made for the
 other channel.
@@ -83,12 +91,47 @@ off high-interest debt, for example, says something about the client.
 | `task_list.py` | Reads and checks the task list |
 | `engine.py` | Sorts and ranks |
 | `messaging.py` | Ranks tasks for the messaging engine |
+| `journeys.py` | Lists next tasks from a client's journey |
 | `history.py` | Saves each result for advised clients |
 | `examples/*.json` | Seven made-up clients |
 | `scripts/build_task_map.py` | Draws `docs/task-map.html` from `tasks.yaml` |
+| `scripts/build_try_a_customer.py` | Builds `docs/try-a-customer.html` by running both apps on every combination of facts it offers |
 | `scripts/check_customer_data.py` | Runs the first paper checks on real customer files, and prints totals only |
+| `scripts/check_journeys.py` | Counts how many real customers we can place on a journey, and prints totals only |
+| `scripts/build_advisor_packet.py` | Builds the two sheets in `docs/advisor-packet/`: one for advisors to review the journeys, and one to test whether people can explain them |
 
 If the apps are deployed separately, ship the same `tasks.yaml` with both.
+
+## Journeys
+
+A simpler way to order tasks, meant to replace both rankings below. **It's a draft, and only runs
+with `--journey`.** A client is on one of six journeys, such as "Pay off expensive debt". Each one is a
+straight line of steps, listed in `tasks.yaml`, and works the same for advised and self-directed
+clients:
+
+```sh
+uv run task-processor examples/starter_age_32.json --today 2026-11-15 \
+  | uv run journey-engine - --today 2026-11-15 --journey
+```
+
+```json
+{
+  "client": "starter_age_32",
+  "version": "0.19-draft",
+  "journey": {"id": "pay_off_expensive_debt", "name": "Pay off expensive debt", "why": "..."},
+  "journey_certain": true,
+  "next_tasks": [
+    {"task": "maximize_employer_match", "state": "open", "due": null, "in_journey": true, "advisor": false},
+    {"task": "pay_high_interest_debt", "state": "open", "due": null, "in_journey": true, "advisor": false}
+  ],
+  "other_tasks": []
+}
+```
+
+`next_tasks` has any close deadlines, then every step left, in order. `other_tasks` has the tasks that
+are in no journey (left out of this example). Never show a client a task where `advisor` is true.
+The [journeys draft](docs/journeys-draft.md) has the reasons, and what has to happen before anyone
+sees one.
 
 ## Self-directed customers
 
@@ -100,7 +143,7 @@ uv run task-processor examples/self_directed_age_75.json --self-directed --today
 ```json
 {
   "client": "self_directed_age_75",
-  "version": "0.16-draft",
+  "version": "0.19-draft",
   "tasks": [
     {"rank": 1, "task": "take_rmd", "state": "open", "due": "2026-12-31"},
     {"rank": 2, "task": "confirm_beneficiaries", "state": "open", "due": null},
@@ -303,19 +346,38 @@ came after we recommended them.
 
 ## Adding a task
 
-Add one entry to `tasks.yaml` and raise its `version`. No other task changes. If
-no existing check fits, add one to `checks.py` with a test. Then redraw the map, or a
-test will fail:
+Add one entry to `tasks.yaml` and raise its `version`. No other task changes. If it needs
+a fact we don't have, add that to `facts.py`. If no existing check fits, add one to
+`checks.py` with a test. Then redraw the map and rebuild the advisor packet, or a test will fail:
 
 ```sh
 uv run python scripts/build_task_map.py
+uv run python scripts/build_advisor_packet.py
 ```
+
+Some tests and `docs/overview.html` state how many tasks there are or what a customer sees.
+Update those too if the new task changes them.
 
 ## Testing on real data
 
 See the [experiment plan](docs/experiment-plan.md). Nothing has been run on real data yet.
 
-Steps S1 and S6 have a script. Run it on your own systems, on a folder with one JSON file
+**First, count how many customers we can place on a [journey](#journeys)** (J1 in the plan). Add
+`--advised` for clients who have an advisor:
+
+```sh
+uv run python scripts/check_journeys.py FOLDER --today 2026-11-15
+```
+
+**At the same time, ask three advisors to review the journeys** (J2).
+[This page](docs/advisor-packet/key.md) says how to run it. After changing `tasks.yaml`, a limit in
+`rules.py`, or a made-up customer, rebuild the sheets, or a test will fail:
+
+```sh
+uv run python scripts/build_advisor_packet.py
+```
+
+Steps S1 and S6 have a script too. Run it on your own systems, on a folder with one JSON file
 of facts per customer, in the same format as `examples/`. A random sample of a few
 thousand is enough:
 

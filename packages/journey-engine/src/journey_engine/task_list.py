@@ -30,6 +30,8 @@ class TaskList:
     as_of: date
     rows: dict[str, TaskRow]  # by task id
     channel: Channel = Channel.ADVISED
+    journey: str = ""
+    journey_certain: bool = False  # False when a missing fact could change it
 
 
 class TaskListError(ValueError):
@@ -48,7 +50,9 @@ def parse_task_list(text: str) -> TaskList:
             rows[item["task"]] = _parse_row(item)
         if not isinstance(raw["client"], str) or not raw["client"]:
             raise TaskListError("client must be an ID")
-        return TaskList(raw["client"], raw["version"], as_of, rows, Channel(raw["channel"]))
+        certain = bool(_parse_flag("journey", "journey_certain", raw["journey_certain"]))
+        channel = Channel(raw["channel"])
+        return TaskList(raw["client"], raw["version"], as_of, rows, channel, raw["journey"], certain)
     except (json.JSONDecodeError, KeyError, TypeError) as error:
         raise TaskListError(f"not a task list: {error!r}") from error
     except ValueError as error:

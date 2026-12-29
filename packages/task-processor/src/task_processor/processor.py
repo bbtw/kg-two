@@ -14,7 +14,7 @@ from task_processor.checks import (
     in_doubt_after_family_change,
     on_file,
 )
-from task_processor.definitions import Definition, DefinitionTable, Scope
+from task_processor.definitions import Definition, DefinitionTable, JourneyDefinition, Scope
 from task_processor.facts import ClientFacts, Fact, FactError, add_months
 
 
@@ -40,6 +40,8 @@ class TaskList:
     as_of: date
     channel: Channel
     rows: tuple[TaskRow, ...]
+    journey: str
+    journey_certain: bool  # False when a missing fact could change it
 
 
 def process(
@@ -51,7 +53,8 @@ def process(
         raise FactError(f"specialist_answers: not specialist tasks: {', '.join(sorted(unexpected))}")
     facts = with_calculations(facts)
     rows = tuple(_row(task, facts, table, channel) for task in table.definitions)
-    return TaskList(client, table.version, facts.today, channel, rows)
+    journey, doubts = _place(table, facts, rows)
+    return TaskList(client, table.version, facts.today, channel, rows, journey, not doubts)
 
 
 # Without these, a check still has an answer, so they are never what is missing.
@@ -99,6 +102,62 @@ def missing_facts(
     return found
 
 
+def missing_for_journey(
+    table: DefinitionTable, facts: ClientFacts, channel: Channel = Channel.ADVISED
+) -> frozenset[str]:
+    """The missing facts that keep us from being sure which journey a customer is on.
+
+    Empty if we are sure, or if it depends on a partner's facts.
+    """
+    rows = process(table, facts, "", channel).rows
+    unsure = {row.task for row in rows if _is_open(row) is None}
+    missing = missing_facts(table, facts, channel)
+    watched = _WatchedFacts(facts.facts, facts.today)
+    for journey in _place(table, facts, rows)[1]:
+        for name in filter(None, (journey.when, journey.likely_when)):
+            _answer(name, watched)
+        for task in unsure.intersection(journey.any_open):
+            watched.missed.update(missing.get(task, ()))
+    return frozenset(watched.missed - HAS_FALLBACK)
+
+
+def _place(
+    table: DefinitionTable, facts: ClientFacts, rows: tuple[TaskRow, ...]
+) -> tuple[str, list[JourneyDefinition]]:
+    """Find the first journey that fits, and any before it that we couldn't rule out."""
+    by_task = {row.task: row for row in rows}
+    *journeys, everyone_else = table.journeys
+    doubts: list[JourneyDefinition] = []
+    for journey in journeys:
+        fits = _fits(journey, facts, by_task)
+        if fits is None:
+            # Their age, or one partner's facts, can make it our best guess. Age can also rule it out.
+            fits = _answer(journey.likely_when, facts) if journey.likely_when else None
+            if fits is not False:
+                doubts.append(journey)
+        if fits:
+            return journey.id, doubts
+    return everyone_else.id, doubts
+
+
+def _fits(
+    journey: JourneyDefinition, facts: ClientFacts, rows: dict[str, TaskRow]
+) -> bool | None:
+    if journey.when:
+        return _answer(journey.when, facts)
+    found = [_is_open(rows[task]) for task in journey.any_open]
+    return True if True in found else None if None in found else False
+
+
+def _is_open(row: TaskRow) -> bool | None:
+    if row.applies is False or row.completed:
+        return False
+    # For a couple, "not completed" only means an advisor hasn't confirmed it yet.
+    if row.advisor or row.applies is None or row.completed is None:
+        return None
+    return True
+
+
 def _missing_for_calculation(name: str, facts: ClientFacts) -> set[str]:
     watched = _WatchedFacts(facts.facts, facts.today)
     if watched.value("has_partner") is False:
@@ -127,6 +186,8 @@ def to_json(task_list: TaskList) -> str:
         f'  "version": {json.dumps(task_list.version)},\n'
         f'  "as_of": "{task_list.as_of.isoformat()}",\n'
         f'  "channel": "{task_list.channel}",\n'
+        f'  "journey": {json.dumps(task_list.journey)},\n'
+        f'  "journey_certain": {int(task_list.journey_certain)},\n'
         '  "tasks": [\n    ' + ",\n    ".join(rows) + "\n  ]\n}\n"
     )
 

@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from journey_engine import history, messaging
+from journey_engine import history, journeys, messaging
 from journey_engine.engine import Plan, Recommendation, Status, make_plan
 from journey_engine.task_list import Channel, TaskListError, parse_task_list
 from journey_engine.tasks import TaskTable, load_tasks
@@ -20,6 +20,8 @@ def main() -> None:
     parser.add_argument("--today", type=date.fromisoformat, default=date.today())
     parser.add_argument("--history", type=Path, help="file to add this result to")
     parser.add_argument("--topic", help="what a self-directed customer picked to explore")
+    parser.add_argument("--journey", action="store_true",
+                        help="print next tasks from their journey as JSON, for either kind of client")  # fmt: skip
     parser.add_argument("--all", action="store_true", help="also show how every task was sorted")
     args = parser.parse_args()
 
@@ -27,6 +29,11 @@ def main() -> None:
     text = sys.stdin.read() if args.task_list == "-" else Path(args.task_list).read_text()
     try:
         task_list = parse_task_list(text)
+        if args.journey:
+            if args.history or args.all or args.topic:
+                parser.error("--journey can't be used with --history, --all, or --topic")
+            print(journeys.to_json(task_list, journeys.pick(table, task_list, args.today)))
+            return
         if task_list.channel is Channel.SELF_DIRECTED:
             if args.history or args.all:
                 parser.error("--history and --all are only for advised clients")

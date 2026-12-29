@@ -52,6 +52,22 @@ def test_high_interest_debt(
     assert checks.high_interest_debt_paid(facts) is paid
 
 
+@pytest.mark.parametrize(
+    ("born", "known", "expected"),
+    [
+        (date(1956, 11, 16), {}, True),  # 69 today
+        (date(1956, 11, 15), {}, False),  # 70 today, so they have probably claimed
+        (date(1956, 11, 15), {"social_security_claimed": False}, True),
+        (date(1956, 11, 15), {"has_partner": True}, True),  # their partner may not have
+        (date(1966, 11, 16), {}, False),  # 59 today
+    ],
+)
+def test_social_security_is_assumed_claimed_from_70(
+    born: date, known: dict[str, bool], expected: bool
+) -> None:
+    assert checks.can_plan_social_security(make_facts(birth_date=born, **known)) is expected
+
+
 def test_social_security_plan_reopens_after_its_date_passes() -> None:
     waiting = make_facts(social_security_claimed=False, social_security_claim_date=date(2027, 1, 1))
     passed = make_facts(social_security_claimed=False, social_security_claim_date=date(2026, 1, 1))

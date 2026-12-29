@@ -165,6 +165,28 @@ def is_retiring_soon(facts: ClientFacts) -> bool | None:
     return _all([is_not_retired(facts), is_near_retirement(facts)])
 
 
+def retires_within_five_years(facts: ClientFacts) -> bool | None:
+    """Plans to retire within five years, but hasn't yet."""
+    months = rules.EARLY_RETIREMENT_PLANNING_MONTHS
+    return _all([is_not_retired(facts), _retires_within(facts, months)])
+
+
+def has_usual_retirement_age(facts: ClientFacts) -> bool | None:
+    """Is old enough that they have probably retired."""
+    return _has_reached_age(facts, rules.LIKELY_RETIRED_AGE)
+
+
+def is_close_to_retirement_age(facts: ClientFacts) -> bool | None:
+    """Is old enough that they probably plan to retire within a few years."""
+    return _has_reached_age(facts, rules.LIKELY_NEAR_RETIREMENT_AGE)
+
+
+def is_probably_short_on_savings(facts: ClientFacts) -> bool | None:
+    """Their own cash falls short of their goal. A partner may have the rest, so it's a guess."""
+    # Having enough isn't a no here, because an advisor still has to confirm it for a couple.
+    return True if emergency_savings_built(facts) is False else None
+
+
 def is_working(facts: ClientFacts) -> bool | None:
     """Has earned income and hasn't retired."""
     return _all([facts.value("has_earned_income"), is_not_retired(facts)])
@@ -287,9 +309,14 @@ def retires_before_medicare(facts: ClientFacts) -> bool | None:
 
 
 def can_plan_social_security(facts: ClientFacts) -> bool | None:
-    """Is near claiming age and can get Social Security."""
-    not_eligible = facts.value("social_security_eligible") is False
-    return False if not_eligible else _has_reached_age(facts, rules.SOCIAL_SECURITY_PLANNING_AGE)
+    """Is near claiming age, can get Social Security, and may still have to claim it."""
+    if facts.value("social_security_eligible") is False:
+        return False
+    # By the latest age, assume they have claimed unless we know otherwise. A partner may not have.
+    is_unknown = facts.value("social_security_claimed") is None and not facts.value("has_partner")
+    if is_unknown and _has_reached_age(facts, rules.SOCIAL_SECURITY_LATEST_AGE):
+        return False
+    return _has_reached_age(facts, rules.SOCIAL_SECURITY_PLANNING_AGE)
 
 
 def has_pension_to_start(facts: ClientFacts) -> bool | None:
@@ -725,6 +752,10 @@ CHECKS: dict[str, Check] = {
         is_retired,
         is_near_retirement,
         is_retiring_soon,
+        retires_within_five_years,
+        has_usual_retirement_age,
+        is_close_to_retirement_age,
+        is_probably_short_on_savings,
         is_working,
         has_debts,
         has_high_interest_debt,

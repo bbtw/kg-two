@@ -36,7 +36,7 @@
 # Raise the version with every change. The engine refuses a task list made with
 # a different version.
 
-version: 0.16-draft
+version: 0.19-draft
 
 # Self-directed customers only get tasks up to this phase. Advised clients get them all.
 self_directed_phase: 1
@@ -65,6 +65,106 @@ topics:
     name: Retirement
     areas: [saving, strategy, preparing, living]
     needs: [payments_caught_up]
+
+# One short, straight line of steps for customers in the same situation. See
+# docs/journeys-draft.md. Checked from top to bottom, and the first one that fits is theirs.
+# Only used with journey-engine --journey, until the check on real customers passes.
+#
+#   processor: who it fits. The last journey has none of these, because it is for everyone else
+#     any_open      fits if any of these tasks is for them and not completed
+#     when          or if this check or yes/no fact says so
+#     likely_when   used when we don't know: a guess from their age, or from one partner's facts
+#
+#   engine: what they see
+#     steps         in order. Ones that are done or not for them are skipped
+#     why           one sentence that explains the order
+journeys:
+  - id: back_on_track
+    processor:
+      any_open: [catch_up_payments, balance_spending]
+    engine:
+      name: Get back on track
+      why: Missed payments cost more every month, and nothing else works until there is money left over
+      steps: [catch_up_payments, balance_spending]
+
+  - id: pay_off_expensive_debt
+    processor:
+      any_open: [pay_high_interest_debt]
+    engine:
+      name: Pay off expensive debt
+      why: The match is money you would otherwise lose, and then the debt costs more than savings are likely to earn
+      steps: [join_workplace_plan, maximize_employer_match, pay_high_interest_debt]
+
+  - id: make_the_money_last
+    processor:
+      when: is_retired
+      likely_when: has_usual_retirement_age
+    engine:
+      name: Make the money last
+      why: A missed required withdrawal can mean a tax penalty, and the rest depends on how much you take out
+      steps:
+        - take_first_rmd
+        - take_rmd
+        - decide_social_security
+        - choose_pension_payout
+        - plan_early_health_coverage
+        - set_withdrawal_plan
+        - set_cash_reserve_and_mix
+        - check_money_lasts
+
+  - id: get_ready_to_retire
+    processor:
+      when: retires_within_five_years
+      likely_when: is_close_to_retirement_age
+    engine:
+      name: Get ready to retire
+      why: The match is money you would otherwise lose. Then Social Security and any pension set how much your own savings have to cover
+      steps:
+        - join_workplace_plan
+        - maximize_employer_match
+        - set_retirement_goal
+        - get_social_security_estimate
+        - decide_social_security
+        - choose_pension_payout
+        - test_retirement_budget
+        - plan_early_health_coverage
+
+  - id: build_a_safety_net
+    processor:
+      any_open: [build_emergency_savings]
+      likely_when: is_probably_short_on_savings
+    engine:
+      name: Build a safety net
+      why: The match can't be claimed later, and then savings cover a lost job or a surprise bill
+      steps: [join_workplace_plan, maximize_employer_match, build_emergency_savings]
+
+  - id: save_enough_for_retirement
+    processor: {}
+    engine:
+      name: Save enough for retirement
+      why: Start with an account and any match, because that's money you'd otherwise lose. Then set a goal, so you can tell how much is enough
+      steps:
+        - join_workplace_plan
+        - open_retirement_account
+        - maximize_employer_match
+        - set_retirement_goal
+        - raise_retirement_savings
+        - choose_investment_mix
+
+# What to finish first. Until all of it is done, or not for them, a journey step keeps its place but
+# can only say "see if", and a single card isn't shown.
+wait_for:
+  raise_retirement_savings: &money_problems
+    [catch_up_payments, balance_spending, pay_high_interest_debt, build_emergency_savings]
+  make_ira_contribution: *money_problems
+  turn_on_automatic_increases: *money_problems
+  use_catch_up_contributions: *money_problems
+  choose_savings_accounts: *money_problems
+  choose_pretax_or_roth: *money_problems
+  start_education_savings:
+    [catch_up_payments, balance_spending, pay_high_interest_debt, build_emergency_savings, set_education_goal]
+  rebalance_investments: [choose_investment_mix]
+  review_estate_documents: [sign_will]
 
 tasks:
   # --- Your facts ----------------------------------------------------------
