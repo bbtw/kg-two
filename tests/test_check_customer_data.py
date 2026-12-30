@@ -29,6 +29,7 @@ from check_customer_data import (
 TABLE = load_tasks(ROOT / "tasks.yaml")
 ORDER = tuple(task.id for task in message_tasks(TABLE))
 NO_BENEFICIARY = {"beneficiary_on_file": {"IRA": False}}
+IN_DEBT = {"debts": {"Card": {"balance": 5_000, "rate_pct": 24}}}
 
 
 def setup(*measurable: str) -> Setup:
@@ -77,30 +78,56 @@ def test_open_and_unsure_tasks_are_counted() -> None:
 
 
 def test_only_important_tasks_we_can_see_finished_are_measurable() -> None:
-    behind = {"behind_on_payments": True}
-    can_see = ("catch_up_payments", "confirm_beneficiaries")
-    assert count(behind, NO_BENEFICIARY, measurable=can_see).with_measurable == 1
-    assert count(behind, measurable=("confirm_beneficiaries",)).with_measurable == 0
+    can_see = ("pay_high_interest_debt", "confirm_beneficiaries")
+    assert count(IN_DEBT, NO_BENEFICIARY, measurable=can_see).with_measurable == 1
+    assert count(IN_DEBT, measurable=("confirm_beneficiaries",)).with_measurable == 0
 
 
-def test_deadlines_and_less_important_tasks_dont_count_toward_the_live_test() -> None:
+def test_what_everyone_is_reminded_of_doesnt_count_toward_the_live_test() -> None:
     answer = {"applies": True, "completed": False, "due": date(TODAY.year, 12, 31)}
     withdrawal = {"specialist_answers": {"take_rmd": answer}}
-    totals = count(withdrawal, NO_BENEFICIARY, measurable=("take_rmd", "confirm_beneficiaries"))
-    assert totals.with_open == 2
+    behind = {"behind_on_payments": True}
+    can_see = ("take_rmd", "catch_up_payments", "confirm_beneficiaries")
+    totals = count(withdrawal, behind, NO_BENEFICIARY, measurable=can_see)
+    assert totals.with_open == 3
     assert (totals.with_important, totals.with_measurable) == (0, 0)
-    assert count(withdrawal | {"behind_on_payments": True}).with_important == 1
+    assert count(withdrawal | IN_DEBT).with_important == 1
 
 
 def test_the_report_sizes_the_live_test(folder: Path) -> None:
     for number in range(40):
-        write(folder, f"behind-{number}", behind_on_payments=True)
+        write(folder, f"debt-{number}", **IN_DEBT)
     seen = "- One of those that we can see finished: "
     result = check(folder)
-    assert "- An important `open` task that isn't a deadline: 40 (16.7%)" in result.stdout
+    assert "isn't a deadline or a missed payment: 40 (16.7%)" in result.stdout
     assert f"{seen}not counted (use --can-see-finished)" in result.stdout
-    assert f"{seen}40 (16.7%)" in check(folder, "--can-see-finished", "catch_up_payments").stdout
+    assert f"{seen}40 (16.7%)" in check(folder, "--can-see-finished", "pay_high_interest_debt").stdout
     assert f"{seen}0\n" in check(folder, "--can-see-finished", "confirm_beneficiaries").stdout
+
+
+SAVER = {"has_partner": False, "essential_spending": 24_000.0, "behind_on_payments": False, "debts": {}}
+
+
+@pytest.mark.parametrize(
+    ("person", "counts"),
+    [(SAVER | {"cash_reserve": 600.0}, (1, 0)),  # past the cushion, and under a month
+     (SAVER | {"cash_reserve": 100.0}, (1, 1)),  # the cushion comes first in both card groups
+     (SAVER | {"cash_reserve": 2_000.0}, (0, 0)),  # already has a month
+     (SAVER | {"cash_reserve": 600.0, "behind_on_payments": True}, (0, 0)),  # something else first
+     (SAVER | {"cash_reserve": 90_000.0}, (0, 0)),  # nothing left to save
+     ({}, (1, 1))],  # we know nothing, so they could be in it
+)  # fmt: skip
+def test_who_could_be_in_the_journey_test(person: dict[str, Any], counts: tuple[int, int]) -> None:
+    totals = count(person)
+    assert (totals.in_journey, totals.in_journey_cushion) == counts
+
+
+def test_the_report_sizes_the_journey_test(folder: Path) -> None:
+    for number in range(50):
+        write(folder, f"saver-{number}", **SAVER, cash_reserve=2_000)
+    shown = check(folder).stdout
+    assert "**If they all chose emergency savings, 200 (80.0%) could be in it.**" in shown
+    assert "small cushion in both card groups: 200 (100.0%)" in shown
 
 
 def test_facts_to_collect_leave_out_decisions_and_extra_facts() -> None:

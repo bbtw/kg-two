@@ -1,7 +1,7 @@
 """Turn client facts into a task list: which tasks apply, and which are completed."""
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from enum import StrEnum
 from typing import Any
@@ -54,10 +54,20 @@ def process(
     return TaskList(client, table.version, facts.today, channel, rows)
 
 
+def mark_done(table: DefinitionTable, facts: ClientFacts, task_id: str) -> ClientFacts:
+    """Add a tap on "I've done this" to a client's facts, dated today."""
+    task = table.by_id.get(task_id)
+    if task is None or not task.done_button:
+        raise FactError(f"{task_id} doesn't have a done button")
+    taps = {**(facts.value("marked_done") or {}), task_id: facts.today}
+    return replace(facts, facts={**facts.facts, "marked_done": Fact(taps, facts.today, "client")})
+
+
 # Without these, a check still has an answer, so only a step that asks for one can be missing it.
 HAS_FALLBACK = {
     "declined",
     "emergency_savings_goal",
+    "marked_done",
     "social_security_claim_date",
     "social_security_eligible",
 }
@@ -218,6 +228,8 @@ def _is_completed(
                 and confirmed >= _last_change(task, facts, table)
             )
     completed = _is_shown_by_facts(task, facts)
+    if not completed and _is_marked_done(task, facts):
+        return True
     if task.scope is Scope.HOUSEHOLD and has_partner is not False and completed is False:
         return None  # a partner's facts could turn this no into a yes
     return completed
@@ -231,6 +243,14 @@ def _is_shown_by_facts(task: Definition, facts: ClientFacts) -> bool | None:
     if task.done_when:
         return _answer(task.done_when, facts)
     return on_file(facts, task.records, task.good_for_months, task.yearly)
+
+
+def _is_marked_done(task: Definition, facts: ClientFacts) -> bool:
+    """The client told us it is done, and nothing we learned later says otherwise."""
+    tapped = _decided_on(facts, "marked_done", task) if task.done_button else None
+    if tapped is None or tapped > facts.today or not _is_recent(tapped, facts):
+        return False
+    return all(fact.as_of <= tapped for name in task.records if (fact := facts.get(name)))
 
 
 def _decided_on(facts: ClientFacts, kind: str, task: Definition) -> date | None:

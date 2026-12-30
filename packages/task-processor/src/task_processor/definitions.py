@@ -24,6 +24,7 @@ class Definition:
     scope: Scope
     applies_to: str | None = None  # a check or a yes/no fact
     toward: str | None = None  # or the bigger task it leads to, and it's for them while that is open
+    done_button: bool = False  # the client can tell us it is done. See mark_done in processor.py
     needs: tuple[str, ...] = ()
     gives: str | None = None
     calculates: str | None = None  # a calculated fact
@@ -101,6 +102,10 @@ def _is_question(name: str) -> bool:
     return name in CHECKS or FACT_TYPES.get(name) is bool
 
 
+def _is_simple(records: tuple[str, ...]) -> bool:
+    return bool(records) and all(FACT_TYPES.get(name) in (bool, str) for name in records)
+
+
 def _problems(task: Definition, table: DefinitionTable) -> list[str]:
     problems: list[str] = []
     for name in (task.applies_to, task.done_when, task.self_directed_check):
@@ -123,6 +128,10 @@ def _problems(task: Definition, table: DefinitionTable) -> list[str]:
         problems.append("a specialist task can't also have its own rule for when it is completed")
     if not (task.specialist or own_rule):
         problems.append("nothing says when it is completed")
+    if task.done_button and (task.due or task.specialist or task.calculates):
+        problems.append("a done button can't finish a deadline, a calculation, or a specialist task")
+    if task.done_button and not _is_simple(task.records):
+        problems.append("a done button needs records, and none can be an amount, a date, or a list")
     if task.scope is Scope.HOUSEHOLD and "household" not in task.needs:
         problems.append("a household task must need household, to know if there is a partner")
     return problems

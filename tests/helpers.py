@@ -20,11 +20,14 @@ DEFINITIONS = {task.id: task for task in DEFINITION_TABLE.definitions}
 
 
 def place(
-    facts: ClientFacts, channel: Channel = Channel.ADVISED, topic: str | None = None
+    facts: ClientFacts,
+    channel: Channel = Channel.ADVISED,
+    topic: str | None = None,
+    one_card: bool = False,
 ) -> tuple[TaskList, Place]:
     made = to_json(process(DEFINITION_TABLE, facts, "client-1", channel))
     task_list = parse_task_list(made)
-    return task_list, pick(TASKS, task_list, facts.today, topic)
+    return task_list, pick(TASKS, task_list, facts.today, topic, one_card)
 
 
 def example(name: str) -> ClientFacts:

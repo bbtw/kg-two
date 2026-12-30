@@ -115,6 +115,7 @@ FACT_TYPES: dict[str, type] = {
     # Decisions about tasks: task id -> date
     "advisor_confirmed": dict,  # household tasks settled using both partners' facts
     "declined": dict,  # tasks the client chose not to do
+    "marked_done": dict,  # tasks the client tapped "I've done this" on
     # Worked out by the processor, never supplied
     "target_savings_pct": float,
     "life_insurance_need": float,
@@ -122,7 +123,7 @@ FACT_TYPES: dict[str, type] = {
 }
 
 CALCULATED_FACTS = {"target_savings_pct", "life_insurance_need", "income_gap"}
-DATES_BY_NAME = {"children_birth_dates", "family_changes", "advisor_confirmed", "declined"}
+DATES_BY_NAME = {"children_birth_dates", "family_changes", "advisor_confirmed", "declined", "marked_done"}
 FAMILY_CHANGES = {"marriage", "divorce", "new_child", "death_of_partner", "other"}
 FACT_CHOICES: dict[str, set[str]] = {
     # "employer" means coverage from current work, the client's or a spouse's.

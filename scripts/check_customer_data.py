@@ -1,4 +1,4 @@
-"""Runs step 2 of docs/experiment-plan.md on customer files, and prints totals only.
+"""Counts customers for docs/experiment-plan.md, and prints totals only.
 
 uv run python scripts/check_customer_data.py FOLDER --today 2026-11-15
 
@@ -27,6 +27,8 @@ TASKS_FILE = Path(__file__).parent.parent / "tasks.yaml"
 FEWEST_CUSTOMERS = 100  # percentages of fewer would mislead
 SMALLEST_GROUP = 10  # a smaller group could identify someone
 OPEN_TARGET = 0.50  # customers with an open task
+ALWAYS_REMINDED = "catch_up_payments"  # like a deadline, every group in a live test is told about it
+JOURNEY = "emergency_savings"  # the area the journey test is about
 # What load_facts and the checks raise when a file isn't in the right format.
 BAD_FILE = (ValueError, TypeError, AttributeError, KeyError, ArithmeticError)
 
@@ -45,6 +47,8 @@ class Totals:
     levels: Counter[int] = field(default_factory=Counter)  # by level
     maybe_too_high: int = 0  # something below their level that we can't settle
     lowest_unsure: Counter[str] = field(default_factory=Counter)  # by task, for those customers
+    in_journey: int = 0  # could be in the journey test, if they chose emergency savings
+    in_journey_cushion: int = 0  # and would see the small cushion first in both card groups
 
 
 @dataclass(frozen=True)
@@ -69,10 +73,10 @@ def message_tasks(table: TaskTable) -> list[Task]:
 
 
 def live_test_tasks(setup: Setup) -> set[str]:
-    """List the tasks the live test counts: important, and not a deadline we remind everyone of."""
+    """List the tasks the live test counts: important, and not one we remind everyone of."""
     deadlines = {task.id for task in setup.definitions.definitions if task.due is not None}
     important = {task.id for task in setup.table.tasks if task.importance <= Importance.HIGH}
-    return important - deadlines
+    return important - deadlines - {ALWAYS_REMINDED}
 
 
 def add_customer(totals: Totals, facts: ClientFacts, setup: Setup) -> None:
@@ -83,6 +87,9 @@ def add_customer(totals: Totals, facts: ClientFacts, setup: Setup) -> None:
     steps = (*place.next, *place.meanwhile)
     missing = missing_facts(setup.definitions, facts, Channel.SELF_DIRECTED)
     unsure = unsure_below(setup, task_list.rows, place.number)
+    chosen = pick(setup.table, task_list, setup.today, JOURNEY)
+    first = next(iter((*chosen.next, *chosen.meanwhile)), None)
+    has_month = task_list.rows["save_one_month"].completed is True
 
     # Nothing is counted until all of the above has worked, so a bad file is never half counted.
     totals.customers += 1
@@ -102,6 +109,9 @@ def add_customer(totals: Totals, facts: ClientFacts, setup: Setup) -> None:
         totals.levels[place.number] += 1
         totals.maybe_too_high += bool(unsure)
         totals.lowest_unsure.update(unsure[:1])
+    if first and first.in_topic and not has_month:
+        totals.in_journey += 1
+        totals.in_journey_cushion += first.task == "save_small_cushion"
 
 
 def unsure_below(setup: Setup, rows: dict[str, TaskRow], number: int | None) -> list[str]:
@@ -172,7 +182,8 @@ def report(totals: Totals, setup: Setup, bad_files: int) -> str:
         f"**Customers with an `open` task: {share(totals.with_open, n)}.** Target: {target}.",
         "",
         f"- Nothing left to do: {share(totals.with_nothing_left, n)}",
-        f"- An important `open` task that isn't a deadline: {share(totals.with_important, n)}",
+        "- An important `open` task that isn't a deadline or a missed payment: "
+        f"{share(totals.with_important, n)}",
     ]
     if setup.measurable:
         lines.append(f"- One of those that we can see finished: {share(totals.with_measurable, n)}")
@@ -181,7 +192,7 @@ def report(totals: Totals, setup: Setup, bad_files: int) -> str:
     lines += [
         "",
         "Only the customers in the last line can be in the live test. Multiply that share by all",
-        "your customers, and compare it with the table in step 5 of the plan.",
+        "your customers, and compare it with the last section of the plan.",
     ]
     without_open = n - totals.with_open
     on_level = sum(totals.levels.values())
@@ -248,6 +259,16 @@ def report(totals: Totals, setup: Setup, bad_files: int) -> str:
                 for numbers, count in _pool_small(totals.levels)
             ),
         ),
+        "",
+        "## Journey test",
+        "",
+        f"**If they all chose emergency savings, {share(totals.in_journey, n)} could be in it.** Their",
+        "first card would be about emergency savings, and we don't know of a month already saved.",
+        "",
+        "- Of those, start with the small cushion in both card groups: "
+        f"{share(totals.in_journey_cushion, totals.in_journey)}",
+        "",
+        "For the real share, use a folder with only customers who chose emergency savings.",
     ]
     return "\n".join(lines) + "\n"
 

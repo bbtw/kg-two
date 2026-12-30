@@ -11,6 +11,8 @@
 #     calculates   a number worked out from the facts, not a step for the client
 #     toward       the bigger task this is a small step toward. The step is only shown while we know the
 #                  bigger task is for them and isn't done. Used in place of applies_to
+#     done_button  the card can have an "I've done this" button. Only for what the customer alone can tell us:
+#                  not for a deadline, an amount, or anything another engine decides
 #
 #   processor: who the task is for, and when it is completed
 #     scope        person, or household when a partner's facts matter too
@@ -40,7 +42,7 @@
 # Raise the version with every change. The engine refuses a task list made with
 # a different version.
 
-version: 0.21-draft
+version: 0.22-draft
 
 # Self-directed customers only get tasks up to this phase. Advised clients get them all.
 self_directed_phase: 1
@@ -440,6 +442,7 @@ tasks:
     name: Look for a lower rate
     needs: [debts]
     toward: pay_high_interest_debt
+    done_button: true
     processor:
       scope: person
       records: [looked_for_lower_rate]
@@ -475,6 +478,7 @@ tasks:
     name: Make debt payments automatic
     needs: [debts, debt_payoff_amount]
     toward: pay_high_interest_debt
+    done_button: true
     processor:
       scope: person
       records: [debt_payment_automatic]
@@ -527,6 +531,7 @@ tasks:
     needs: [accounts]
     gives: emergency_savings_account
     toward: build_emergency_savings
+    done_button: true
     processor:
       scope: person
       records: [emergency_savings_kept_apart]
@@ -544,6 +549,7 @@ tasks:
     name: Make emergency saving automatic
     needs: [emergency_savings_goal, emergency_savings_account]
     toward: build_emergency_savings
+    done_button: true
     processor:
       scope: person
       records: [emergency_saving_automatic]
@@ -594,6 +600,7 @@ tasks:
   - id: check_benefits
     name: Check for benefits and tax credits
     needs: [household, income]
+    done_button: true
     processor:
       scope: household
       applies_to: has_low_income

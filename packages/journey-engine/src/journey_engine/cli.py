@@ -20,6 +20,10 @@ def main() -> None:
     parser.add_argument("--today", type=date.fromisoformat, default=date.today())
     parser.add_argument("--history", type=Path, help="file to add this result to")
     parser.add_argument("--topic", help="what a self-directed customer picked to explore")
+    parser.add_argument(
+        "--one-card", action="store_true",
+        help="leave out the small steps, for a self-directed customer in the one-card group",
+    )  # fmt: skip
     parser.add_argument("--json", action="store_true", help="print JSON for an advised client too")
     args = parser.parse_args()
     if args.json and args.history:
@@ -34,7 +38,9 @@ def main() -> None:
             parser.error("--history is only for advised clients")
         if args.topic and is_advised:
             parser.error("--topic is only for self-directed customers")
-        place = ladder.pick(table, task_list, args.today, args.topic)
+        if args.one_card and is_advised:
+            parser.error("--one-card is only for self-directed customers")
+        place = ladder.pick(table, task_list, args.today, args.topic, args.one_card)
     except TaskListError as error:
         sys.exit(f"Can't use this task list: {error}")
     except TopicError as error:

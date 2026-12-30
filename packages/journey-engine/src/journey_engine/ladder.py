@@ -23,6 +23,7 @@ class Step:
     advisor: bool  # True when an advisor has to do this. Never show it to the client
     due: date | None
     in_topic: bool  # False for a step outside the topic they picked, such as a deadline
+    done_button: bool  # True when its card can have an "I've done this" button
     message: str  # what an advised client sees. The messaging engine has its own words
     why: str
 
@@ -36,6 +37,7 @@ class Place:
     # advisor has one on that level too, it's here as well
     questions: tuple[Step, ...]  # facts to ask for. Nothing waits for them
     topic: str | None = None  # what they picked to explore
+    one_card: bool = False  # True when small steps are left out, so a big task is one card
 
     @property
     def for_client(self) -> tuple[Step, ...]:
@@ -53,9 +55,16 @@ class Place:
 
 
 def pick(
-    table: TaskTable, task_list: TaskList, today: date, topic_id: str | None = None
+    table: TaskTable,
+    task_list: TaskList,
+    today: date,
+    topic_id: str | None = None,
+    one_card: bool = False,
 ) -> Place:
     """Find a client's level, and list what they should do next.
+
+    With one_card, a big task is shown in place of the small steps toward it. Their level and
+    the questions stay the same.
 
     If they picked a topic, their level stays the same, but only the topic's tasks are listed,
     plus two kinds of others: open steps to finish first, and anything with a close deadline.
@@ -90,6 +99,7 @@ def pick(
         and (task.toward is None or _is_theirs(rows[task.toward]))
     ]
     covered = [task for task in left if topic is None or topic.covers(tasks[task])]
+    hidden = {task for task in left if one_card and tasks[task].toward}
 
     def is_ready(task_id: str) -> bool:
         return all(_is_settled(rows[first]) for first in table.wait_for.get(task_id, ()))
@@ -110,6 +120,7 @@ def pick(
             advisor=row.advisor,
             due=row.due,
             in_topic=topic is None or topic.covers(task),
+            done_button=task.done_button and not row.advisor,
             message=_message(task, row, is_open),
             why=task.why,
         )
@@ -128,7 +139,7 @@ def pick(
         for task in covered
         if table.levels[level_of[task] - 1].jumps_line and _is_open(rows[task]) and is_ready(task)
     ]
-    mine = [task for task in covered if level_of[task] == current]
+    mine = [task for task in covered if level_of[task] == current and task not in hidden]
     first: list[str] = []
     if topic:
         to_do = mine or covered
@@ -139,6 +150,7 @@ def pick(
             for task in left
             if _is_open(rows[task])
             and task not in covered
+            and task not in hidden
             and (task in named or (tasks[task].needs_money and level_of[task] < last))
         ]
     listed = list(dict.fromkeys([*urgent, *timely, *first, *mine]))
@@ -149,7 +161,9 @@ def pick(
             continue
         found: set[bool] = set()  # one for the client, and one for the advisor
         for task_id in on_level:
-            if task_id not in covered or task_id in listed or rows[task_id].advisor in found:
+            if task_id not in covered or task_id in hidden:
+                continue
+            if task_id in listed or rows[task_id].advisor in found:
                 continue
             if current is not None and level_number > current and tasks[task_id].needs_money:
                 break
@@ -176,6 +190,7 @@ def pick(
         meanwhile=tuple(describe(task) for task in meanwhile),
         questions=tuple(describe(task) for task in questions),
         topic=topic_id,
+        one_card=one_card,
     )
 
 
@@ -208,6 +223,7 @@ def to_json(table: TaskTable, task_list: TaskList, place: Place) -> str:
             "state": "open" if step.is_open else "unknown",
             "due": step.due.isoformat() if step.due else None,
             "advisor": step.advisor,
+            "done_button": step.done_button,
             **({"in_topic": step.in_topic} if place.topic else {}),
         }
 
@@ -216,6 +232,7 @@ def to_json(table: TaskTable, task_list: TaskList, place: Place) -> str:
             "client": task_list.client,
             "version": task_list.version,
             **({"topic": place.topic} if place.topic else {}),
+            **({"one_card": True} if place.one_card else {}),
             "level": level,
             "next_tasks": [as_dict(step) for step in place.next],
             "meanwhile": [as_dict(step) for step in place.meanwhile],

@@ -40,7 +40,7 @@ uv run task-processor examples/couple_age_58.json | uv run journey-engine -
 ```json
 {
   "client": "c-1042",
-  "version": "0.21-draft",
+  "version": "0.22-draft",
   "as_of": "2026-11-15",
   "channel": "advised",
   "tasks": [
@@ -85,7 +85,7 @@ off high-interest debt, for example, says something about the client.
 | `history.py` | Saves each result for advised clients |
 | `examples/*.json` | Seven made-up clients |
 | `scripts/build_task_map.py` | Draws `docs/task-map.html` from `tasks.yaml` |
-| `scripts/check_customer_data.py` | Runs the first paper checks on real customer files, and prints totals only |
+| `scripts/check_customer_data.py` | Counts real customers for the experiment plan, and prints totals only |
 
 If the apps are deployed separately, ship the same `tasks.yaml` with both.
 
@@ -121,14 +121,14 @@ uv run task-processor examples/self_directed_age_75.json --self-directed --today
 ```json
 {
   "client": "self_directed_age_75",
-  "version": "0.21-draft",
+  "version": "0.22-draft",
   "level": {"number": 9, "of": 20, "name": "Put your wishes in writing", "why": "..."},
   "next_tasks": [
-    {"task": "take_rmd", "level": 18, "state": "open", "due": "2026-12-31", "advisor": false},
-    {"task": "confirm_beneficiaries", "level": 9, "state": "open", "due": null, "advisor": false}
+    {"task": "take_rmd", "level": 18, "state": "open", "due": "2026-12-31", "advisor": false, "done_button": false},
+    {"task": "confirm_beneficiaries", "level": 9, "state": "open", "due": null, "advisor": false, "done_button": false}
   ],
   "meanwhile": [
-    {"task": "save_small_cushion", "level": 3, "state": "unknown", "due": null, "advisor": false}
+    {"task": "save_small_cushion", "level": 3, "state": "unknown", "due": null, "advisor": false, "done_button": false}
   ],
   "questions": [{"task": "confirm_income", "advisor": false}]
 }
@@ -175,12 +175,12 @@ uv run task-processor examples/starter_age_32.json --self-directed --today 2026-
 "topic": "emergency_savings",
 "level": {"number": 5, "of": 20, "name": "Get the full employer match", "why": "..."},
 "next_tasks": [
-  {"task": "maximize_employer_match", "level": 5, "state": "open", "due": null, "advisor": false, "in_topic": false},
-  {"task": "pay_high_interest_debt", "level": 6, "state": "open", "due": null, "advisor": false, "in_topic": false},
-  {"task": "choose_emergency_savings_account", "level": 7, "state": "unknown", "due": null, "advisor": false, "in_topic": true},
-  {"task": "automate_emergency_savings", "level": 7, "state": "unknown", "due": null, "advisor": false, "in_topic": true},
-  {"task": "save_one_month", "level": 7, "state": "open", "due": null, "advisor": false, "in_topic": true},
-  {"task": "build_emergency_savings", "level": 7, "state": "open", "due": null, "advisor": false, "in_topic": true}
+  {"task": "maximize_employer_match", "level": 5, "state": "open", "due": null, "advisor": false, "done_button": false, "in_topic": false},
+  {"task": "pay_high_interest_debt", "level": 6, "state": "open", "due": null, "advisor": false, "done_button": false, "in_topic": false},
+  {"task": "choose_emergency_savings_account", "level": 7, "state": "unknown", "due": null, "advisor": false, "done_button": true, "in_topic": true},
+  {"task": "automate_emergency_savings", "level": 7, "state": "unknown", "due": null, "advisor": false, "done_button": true, "in_topic": true},
+  {"task": "save_one_month", "level": 7, "state": "open", "due": null, "advisor": false, "done_button": false, "in_topic": true},
+  {"task": "build_emergency_savings", "level": 7, "state": "open", "due": null, "advisor": false, "done_button": false, "in_topic": true}
 ]
 ```
 
@@ -197,6 +197,48 @@ added, marked `"in_topic": false`:
 If `next_tasks` and `meanwhile` are both empty, nothing is left in that area. To add an area, list its
 tasks and what it needs first under `topics`. No code changes.
 
+**"I've done this".** Some steps are things only the customer can tell us, such as whether saving is automatic.
+Those have `"done_button": true`, so their card can show the button. Without it, we'd keep asking about a step
+they've finished.
+
+When someone taps it, call `mark_done(definitions, facts, task)`, which adds the tap to their facts. **Save it
+with their other facts,** because these apps store nothing:
+
+```json
+"marked_done": {
+  "value": {"automate_emergency_savings": "2026-12-30"},
+  "as_of": "2026-12-30",
+  "source": "client"
+}
+```
+
+- **The newest answer wins.** A tap beats an older "no". If a later fact says it isn't done, the step comes back.
+- **It lasts 12 months,** and then we ask again.
+- **To undo a tap,** remove the task from `marked_done`.
+- **Five tasks have it:** the two "make it automatic" steps, looking for a lower rate, picking a savings account,
+  and checking for benefits. To add another, put `done_button: true` on it in `tasks.yaml`.
+- **Some can't have it.** A wrong tap could hide a deadline, such as a required withdrawal. For an amount, such as
+  a savings goal, ask for the number and send that instead.
+
+To see what a tap changes, without saving anything:
+
+```sh
+uv run task-processor examples/starter_age_32.json --self-directed --done automate_emergency_savings \
+  | uv run journey-engine - --topic emergency_savings
+```
+
+**One card instead of small steps.** Two levels are split into small steps. For the
+[journey test](docs/experiment-plan.md#6-journey-test), one group sees the big task as a single card instead.
+Add `--one-card`, and the result has `"one_card": true`, so what you save shows which group they were in:
+
+```sh
+uv run task-processor examples/starter_age_32.json --self-directed \
+  | uv run journey-engine - --topic emergency_savings --one-card
+```
+
+Only the small steps change. Their level, the questions, and every other step stay the same. These apps don't know
+who is in which group, so the messaging engine has to ask for the same version on every visit.
+
 **What differs from advised clients**
 
 - Nothing goes to an advisor. If the customer has a partner, or we don't know, a
@@ -210,6 +252,7 @@ tasks and what it needs first under `topics`. No code changes.
 
 - Own the messages, their approval, opt-outs, and repeat limits. Don't record "not
   interested" in `declined`, because that marks the task completed.
+- Show the "I've done this" button, and save each tap.
 - Save what it showed. `--history` is only for advised clients.
 
 **Leave out a fact you only partly know.** Don't send a zero or a partial total. If
@@ -226,7 +269,8 @@ task_list = parse_task_list(made)  # journey engine
 answer = ladder.to_json(tasks, task_list, ladder.pick(tasks, task_list, today))
 ```
 
-If the customer picked an area, add it: `ladder.pick(tasks, task_list, today, topic)`.
+If the customer picked an area, add it: `ladder.pick(tasks, task_list, today, topic)`. For the one-card group, add
+`one_card=True`.
 
 ## What is decided here, and what isn't
 
@@ -331,10 +375,10 @@ changes them.
 
 ## Testing on real data
 
-The [experiment plan](docs/experiment-plan.md) has five steps. Nothing has been run on real data yet.
+The [experiment plan](docs/experiment-plan.md) has six steps. Nothing has been run on real data yet.
 
-Step 2 has a script. It counts customers with a step we know they need, and customers who may be placed too
-high because we can't answer something on a lower level. Run it on your own systems, on a folder with one JSON
+Step 2 has a script. It counts customers with a step we know they need, customers who may be placed too
+high because we can't answer something on a lower level, and customers who could be in the journey test. Run it on your own systems, on a folder with one JSON
 file of facts per customer, in the same format as `examples/`. A random sample of a few thousand is enough:
 
 ```sh

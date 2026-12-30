@@ -2,13 +2,14 @@
 
 import json
 import random
+from datetime import date
 
 import pytest
-from helpers import ROOT, TASKS, TODAY, example, make_facts, place, with_facts
+from helpers import DEFINITION_TABLE, ROOT, TASKS, TODAY, example, make_facts, place, with_facts
 from journey_engine.ladder import tasks_by_level
 from journey_engine.task_list import TaskRow
 from task_processor.facts import ClientFacts
-from task_processor.processor import Channel
+from task_processor.processor import Channel, mark_done
 from test_any_client import random_person
 from test_packages import run
 
@@ -126,6 +127,50 @@ def test_a_picked_area_is_never_empty_while_something_in_it_is_left(seed: int, t
     assert {step.task for step in (*found.next, *found.meanwhile) if step.in_topic} <= left
 
 
+@pytest.mark.parametrize("topic", [None, *TASKS.topics])
+@pytest.mark.parametrize("seed", range(150))
+def test_one_card_only_takes_out_the_small_steps(seed: int, topic: str | None) -> None:
+    rng = random.Random(seed)
+    share_known = rng.random()
+    person = {k: v for k, v in random_person(rng).items() if rng.random() < share_known}
+    facts = make_facts(**person)
+    _, steps = place(facts, Channel.SELF_DIRECTED, topic)
+    _, one = place(facts, Channel.SELF_DIRECTED, topic, one_card=True)
+    toward = {task.id: task.toward for task in TASKS.tasks if task.toward}
+
+    assert (one.number, one.questions) == (steps.number, steps.questions)
+    assert one.next == tuple(step for step in steps.next if step.task not in toward)
+    # On other levels, the big task takes the place of its small step, unless it has to wait.
+    kept = [step for step in steps.meanwhile if step.task not in toward]
+    added = [step for step in one.meanwhile if step not in kept]
+    assert [step for step in one.meanwhile if step in kept] == kept
+    assert {step.task for step in added} <= {toward.get(step.task) for step in steps.meanwhile}
+    # Nobody loses their only card, and the same customers start on what they picked.
+    first, first_one = (((*p.next, *p.meanwhile) or (None,))[0] for p in (steps, one))
+    assert (first is None) == (first_one is None)
+    assert first is None or first.in_topic == first_one.in_topic
+
+
+def test_a_saver_sees_steps_or_one_card() -> None:
+    saver = {
+        "birth_date": date(1990, 1, 1), "has_partner": False, "retired": False,
+        "cash_reserve": 600, "essential_spending": 36_000, "debts": {}, "behind_on_payments": False,
+    }  # fmt: skip
+
+    def tasks(*missing: str, one_card: bool) -> list[str]:
+        facts = make_facts(**{name: value for name, value in saver.items() if name not in missing})
+        _, found = place(facts, Channel.SELF_DIRECTED, "emergency_savings", one_card)
+        return [step.task for step in (*found.next, *found.meanwhile) if step.level == 7]
+
+    small = ["set_emergency_savings_goal", "choose_emergency_savings_account",
+             "automate_emergency_savings", "save_one_month"]  # fmt: skip
+    assert tasks(one_card=False) == [*small, "build_emergency_savings"]
+    assert tasks(one_card=True) == ["build_emergency_savings"]
+    # We don't know what they spend, so we can't be sure it isn't done. They still get a card.
+    assert tasks("essential_spending", one_card=False) == small[:1]
+    assert tasks("essential_spending", one_card=True) == ["build_emergency_savings"]
+
+
 def test_saver_picks_an_area() -> None:
     _, found = place(example("starter_age_32"), Channel.SELF_DIRECTED, "emergency_savings")
     assert [(step.task, step.in_topic) for step in found.next if step.is_open] == [
@@ -149,6 +194,26 @@ def test_picking_emergency_savings_follows_the_steps_customers_finished() -> Non
     assert found.next == ()
     assert [step.task for step in found.meanwhile] == ["save_small_cushion", "set_emergency_savings_goal"]
     assert [step.task for step in found.questions] == ["confirm_income", "list_accounts"]
+
+
+def test_taps_move_someone_through_the_steps_we_cant_see() -> None:
+    saver = make_facts(
+        birth_date=date(1990, 1, 1), has_partner=False, retired=False, income={"Job": 65_000},
+        other_accounts={"Savings": 600}, cash_reserve=600, essential_spending=36_000,
+        optional_spending=6_000, take_home_pay=50_000, debts={}, behind_on_payments=False,
+        emergency_savings_goal=9_000,
+    )  # fmt: skip
+    seen = []
+    for _ in range(3):
+        _, now = place(saver, Channel.SELF_DIRECTED, "emergency_savings")
+        seen.append((now.next[0].task, now.next[0].done_button))
+        if now.next[0].done_button:
+            saver = mark_done(DEFINITION_TABLE, saver, now.next[0].task)
+    assert seen == [
+        ("choose_emergency_savings_account", True),
+        ("automate_emergency_savings", True),
+        ("save_one_month", False),  # only the money finishes this one
+    ]
 
 
 def test_a_couples_question_for_the_advisor_says_so() -> None:
@@ -183,6 +248,17 @@ def test_json_for_either_kind_of_client(options: tuple[str, ...]) -> None:
     assert [step["task"] for step in shown["next_tasks"]] == ["maximize_employer_match"]
 
 
+def test_command_line_shows_one_card_and_says_so() -> None:
+    made = run("task_processor", "examples/starter_age_32.json", "--self-directed", *DAY).stdout
+    options = ("journey_engine", "-", *DAY, "--topic", "emergency_savings")
+    steps, one = (json.loads(run(*options, *more, text=made).stdout) for more in ((), ("--one-card",)))
+    assert one["one_card"] is True and "one_card" not in steps
+    assert "automate_emergency_savings" in [step["task"] for step in steps["next_tasks"]]
+    assert [step["task"] for step in one["next_tasks"]] == [
+        "maximize_employer_match", "pay_high_interest_debt", "build_emergency_savings",
+    ]  # fmt: skip
+
+
 def test_command_line_takes_a_topic_for_self_directed_customers_only() -> None:
     made = run("task_processor", "examples/self_directed_age_75.json", "--self-directed", *DAY).stdout
     shown = json.loads(run("journey_engine", "-", *DAY, "--topic", "emergency_savings", text=made).stdout)
@@ -200,6 +276,7 @@ def test_command_line_takes_a_topic_for_self_directed_customers_only() -> None:
     [
         ((), ("--json", "--history", "x.jsonl"), "--json can't be used with --history"),
         (("--self-directed",), ("--history", "x.jsonl"), "only for advised clients"),
+        ((), ("--one-card",), "--one-card is only for self-directed customers"),
     ],
 )
 def test_options_that_do_not_go_together(

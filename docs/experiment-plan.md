@@ -3,19 +3,58 @@
 **Status:** draft, December 30, 2026. Nothing has been run on real customers yet. The targets are
 proposals, so agree on them before seeing results.
 
-**Question:** can [the ladder](ladder.md) replace the old engine's knowledge graph and its ranking by clicks?
+## How this shows value
 
-The main reason to switch is that the ladder is **easier to explain**. We don't expect customers to finish
-more. Studies of similar messages found gains of about 1 point
+Some customers fix things on their own, so we can't credit the system with everyone who does. We split similar
+customers at random, show a card to some and no card to others, and compare. **The difference is the value.**
+
+For example, with customers who aren't getting their full employer match (made-up numbers):
+
+| | Customers | Started getting their full match within 90 days |
+|---|---|---|
+| No card | 10,000 | 500 |
+| Ladder's card | 10,000 | 600 |
+| **Because of the card** | | **100** |
+
+If both were 500, the system added nothing, however sensible its advice looked.
+
+**What it's worth.** Work out each line on its own, because they don't compare the same things:
+
+| Value | Compared with | How to work it out | In the example |
+|---|---|---|---|
+| To customers | No card | Extra people who start getting their full match × the average yearly match they were missing | 100 × $2,000 = **$200,000 a year** |
+| To the business | No card | Extra money coming into accounts × what we earn on it, minus the cost to run the ladder | $400,000 × 0.5% = **$2,000 in the first year,** before costs |
+| Of switching | The old engine | Staff hours saved × cost per hour, minus the cost to switch | Needs our numbers |
+
+The $400,000 is $2,000 from each of the 100 people, and $2,000 from their employers. It would earn more each year
+they keep going. People who only save more of their own pay count as new money for the business, but not as match.
+
+**The match is good for customers, but may earn the business little at first.** If the business case matters most,
+it may have to rest on staff hours, or on customers staying longer, which this plan doesn't measure.
+
+**Before the test, agree how much value would make this worth keeping,** and write it in the
+[table below](#fill-these-in-first).
+
+## Three questions
+
+1. **Does it add value?** Are customers better off when they see a next step than when they see none?
+2. **Can it replace the old engine?** Is [the ladder](ladder.md) at least as good as the knowledge graph and its
+   ranking by clicks? The main reason to switch is that the ladder is easier to explain.
+
+3. **Does the journey help?** Do small steps, one after another, get more people to the finish than one card?
+
+**Only the two live tests can answer the first and third.** The other steps check that the advice makes sense and
+is safe to test.
+
+Don't expect a big gain. Studies of similar messages found about 1 point
 ([Estonia](https://www.netspar.nl/wp-content/uploads/Reinson-et-al-Encouraging-pension-savings-E-mail-reminder-megastudy-08-10-2025.pdf),
-[US trials](https://www.nber.org/papers/w27594)), and we're only changing which message people get. We need to
-show that the next steps are at least as good, and that customers don't finish fewer.
+[US trials](https://www.nber.org/papers/w27594)).
 
 The marketing and compliance filter stays. The click model stays too, but only to pick the wording.
 
 This plan is for self-directed customers. Advised clients need their own, once these results are in.
 
-## The five steps
+## The six steps
 
 Steps 1 to 3 can run at the same time, and don't change what any customer sees.
 
@@ -25,7 +64,8 @@ Steps 1 to 3 can run at the same time, and don't change what any customer sees.
 | 2 | [Check levels](#2-check-levels-on-real-customers) | Data team | At least half have a step we know they need, and levels are mostly right | Ask customers for the missing facts first |
 | 3 | [Check the old engine](#3-check-the-old-engine) | Data team, one advisor | Either way | Fix what it finds in the old engine now |
 | 4 | [Blind review](#4-blind-review) | Two advisors, one from compliance | No harmful cards, and the old engine's aren't clearly preferred | Find out why before any live test |
-| 5 | [Live test](#5-live-test) | Customers | We can rule out a drop bigger than the one we agreed is fine | Keep the old engine |
+| 5 | [Live test](#5-live-test) | Customers | The ladder beats no card by enough to be worth it, and isn't worse than the old engine | **Stop** if neither engine does |
+| 6 | [Journey test](#6-journey-test) (**on hold**) | Customers who choose emergency savings | Small steps beat one card by enough to be worth it | Show one card instead of small steps |
 
 ## Fill these in first
 
@@ -33,11 +73,19 @@ Otherwise, any result will look like a success.
 
 | | Our number |
 |---|---|
-| Biggest drop in finished tasks that would still be fine | |
+| **What makes this worth keeping:** value to customers, and to the business, each year | |
+| Average yearly match missed by customers who aren't getting all of it | |
+| What we earn a year on each new dollar in an account | |
+| Yearly cost to run the ladder | |
+| Cost to switch: feed cards from the ladder, and turn off the graph | |
+| Staff hours a year spent explaining cards, changing the graph, and retraining the click model, and the cost per hour | |
+| Smallest gain over no card that would be worth having. It should follow from the lines above | |
+| Biggest drop from the old engine that would still be fine | |
+| For the journey test: how much new money someone has to add in 12 months to count, such as $500. Keep it below the goals most people set | |
+| For the journey test: smallest gain over one card that would justify small steps | |
+| Customers who choose emergency savings in a year | |
 | Share of customers who finish an important task with the old engine today | |
-| Hours a year spent explaining cards, changing the graph, and retraining the click model | |
-| Cost to feed cards from the ladder and switch off the graph | |
-| In the earlier test, how many saw, started, and finished each emergency savings card | |
+| In the earlier test, were some customers picked at random to see no card? If so, how many finished each step with a card, and without | |
 
 ## 1. Ask advisors
 
@@ -71,14 +119,14 @@ out to be on the right level. If fewer are, don't show anyone a level until we'v
 **Trial run on 400 made-up customers.** Real ones will differ, and we guessed which facts our accounts show.
 "Right" means the same level as with every fact:
 
-| We know | Have an important step we know they need | On the right level | Too high |
+| We know | Have an important step that counts in the live test | On the right level | Too high |
 |---|---|---|---|
 | Only what accounts with us show | 0 | 30 | 114 |
-| That, plus three answers: are they still working, their debts, and any missed payments | 309 | 256 | 91 |
-| Every fact | 338 | 369 | |
+| That, plus three answers: are they still working, their debts, and any missed payments | 265 | 256 | 91 |
+| Every fact | 304 | 369 | |
 
 The rest are on no level, because we don't know of anything open. **So those three questions are the first to
-ask,** and customers without an important known step can't be in the live test.
+ask.** Deadlines and missed payments don't count in the live test, because everyone is reminded of those.
 
 **Some doubt never goes away.** Even with every fact, the script says 171 of those 369 may be too high. For 98,
 the lowest question is whether they've checked for benefits, which we can only learn by asking. The other 73 are
@@ -115,48 +163,138 @@ harmful, and say which is better.
 In the last group, make half of them customers whose first step on the ladder is one we're unsure of. That's
 where keeping the order could cost the most.
 
-With no real preference, 39 or more of 60 would happen about 1 time in 70.
+With no real preference, 39 or more of 60 would happen about 1 time in 70. If reviewers see no difference, don't count
+that customer for either engine.
 
 ## 5. Live test
 
 **Before it starts**
 
 - [ ] Steps 1, 2, and 4 met their targets
-- [ ] 150 steps we call `open` were checked against our records, and none were wrong
+- [ ] 150 steps we call `open` were checked against our records. No more than 2 were wrong, and none could do harm. If
+      it's more, fix the cause and check 150 others
 - [ ] Every step customers would see first has an approved card, including a general one for when we're unsure
 - [ ] Five to eight people read the cards and level names, and none were misunderstood or insulting
 - [ ] Both engines can pick from the same cards, including adding income and accounts
-- [ ] Compliance approved the cards, and how customers are chosen for them
+- [ ] Compliance approved the cards, how customers are chosen for them, and leaving one group without any
 - [ ] The messaging engine saves the level, the task list, and the card shown on every visit
 - [ ] We know which tasks we can see finished in our own data
 
-**How:** put customers into two groups at random. The ladder picks cards for one, and the old engine for the
-other. Change nothing else, and don't show the level's name. Everyone still gets deadline reminders.
+**How:** put customers into three groups at random, and keep partners in the same one.
 
-**Main measure:** the share who finish at least one important task within 90 days that was `open` on their first
-visit. Important means "top" or "high" in `tasks.yaml`. Leave out deadlines and tasks we can't see finished.
-Report small steps, such as setting a monthly amount, on their own, because they're quick.
+| Group | Sees |
+|---|---|
+| Ladder | The card the ladder picks |
+| Old engine | The card the old engine picks |
+| No card | The same page without a next-step card |
 
-**Customers needed in each group,** counting only those with a task like that (80% chance of passing if the two
-engines are really the same, and 2.5% if the drop is as big as the limit):
+**Everyone still gets deadline and missed-payment messages.** Leave those tasks out of the results. Change nothing
+else, and don't show the level's name.
 
-| Finish one with the old engine | Biggest drop that would be fine | Customers per group |
+**What we count after 90 days**
+
+| | Does it add value? | Is it as good as the old engine? |
 |---|---|---|
-| 2% | 0.5 points | about 12,300 |
-| 5% | 0.5 points | about 29,800 |
-| 5% | 1 point | about 7,500 |
-| 10% | 1 point | about 14,100 |
-| 10% | 2 points | about 3,500 |
+| **Compare** | Ladder and no card | Ladder and old engine |
+| **Count** | Customers who start getting their full match, or put a bigger share of their pay into the plan at work or an IRA with us | Customers who finish at least one important task ("top" or "high" in `tasks.yaml`) |
+| **Out of** | Everyone the ladder would tell to join the plan, get the match, or raise retirement savings | Everyone with an important `open` task that we can see finished |
+| **Passes if** | The ladder is clearly higher, and the gain is worth what we agreed | We can rule out a drop bigger than the one we agreed is fine |
 
-- **"We saw no difference" isn't enough.** A small test can miss a real drop.
-- **Don't decide on clicks.** The old engine is built to win them.
+The first one counts a result, not a task. Someone can open a savings goal and never save a dollar.
+It only covers people saving through work, so it won't show if cards help retirees.
+
+Decide who counts from each customer's first visit, the same way in all three groups. Count them whether or not
+they noticed a card.
+
+**What we decide**
+
+| Result | Decision |
+|---|---|
+| The ladder beats no card by enough to be worth it, and isn't worse than the old engine | Switch to the ladder |
+| The ladder beats no card, but might be worse than the old engine | Keep the old engine |
+| Only the old engine beats no card | Keep the old engine |
+| **Neither beats no card by enough to be worth it** | **Stop.** Ask whether next-step cards are worth having at all |
+
+**The last one could happen.** A [US study](https://clear.dol.gov/study/100-bills-sidewalk-suboptimal-investment-401k-plans-choi-et-al-2011)
+found that telling workers about the match they were missing had no clear effect.
+
+**How many customers it takes** is in [the last section](#customers-needed-for-the-live-tests).
+
+- **"We saw no difference" isn't enough** to call the ladder as good as the old engine. A small test can miss a
+  real drop.
+- **Don't decide on clicks, or on "I've done this" taps.** The old engine is built to win clicks, and a tap is only
+  what someone told us.
 - **Set the end date first.** Stop early only if a card turns out to be false or harmful.
 - **Check the emergency savings steps too,** because customers finish those with the old engine today.
-- **If there aren't enough customers,** run it for longer. If that isn't enough, switch a small share first and
-  watch for complaints.
 
-**Afterward,** ask people who finished a task if it was the right thing to work on. At least 80% should say yes.
-Keep a small group on the old engine for 12 months, to see if customers are at least as well off.
+**After 12 months,** keep a small no-card group and check three things. Decide how many before the test starts.
+
+- **Are the extra people still getting their match?** Use this number for the final value, because people can stop.
+- **Did customers who saw cards add more money to their accounts with us, after withdrawals?** This is a check, not a
+  pass mark, because balances vary a lot. Limit very large deposits when you average.
+- **Was it the right thing to work on?** Ask people who finished a task. At least 80% should say yes.
+
+## 6. Journey test
+
+**On hold.** At the gains we should expect, it may need more people than we have. First, get two numbers: how
+many customers choose emergency savings in a year, and how many of them could be in the test. The script from step 2
+counts the second one. Then compare them with [the table at the end](#customers-needed-for-the-live-tests).
+
+Step 5 shows if one card leads to one result. This one shows if **a series of small steps** works better than a
+single card.
+
+**Keep the two tests apart.** Before either starts, split customers at random between them, and never move anyone
+across. If this one comes off hold later, wait until step 5 ends. Keep partners in the same group here too.
+
+**Why emergency savings:** only levels 6 and 7 are split into small steps. Level 6 is card debt, and we can't see
+payments made at other banks. We'd use this result for both levels, but that's a guess: moving money into savings is
+easier than getting a lower rate.
+
+**Who is in it:** customers who choose emergency savings, and whose first card is about that. Many will see
+something else first, such as joining the plan at work, because the ladder puts it earlier. Leave them out, along
+with anyone we know already has a month of essentials saved.
+
+If they have under $500, both card groups see "Save a small cushion" first, because that's level 3. Look at them
+separately, since they start with the same card.
+
+| Group | Sees |
+|---|---|
+| Small steps | Set a goal, pick an account, make saving automatic, save one month, reach the goal. The next card shows as each one is done |
+| One card | "Build your emergency savings", every time |
+| No card | The same page without a next-step card |
+
+**What we count after 12 months:** the share who added new money in at least 6 of the 12 months, and at least the
+amount we agreed in all. New money is what came into their cash and savings accounts from outside, minus what went
+out. Leave out retirement accounts, or regular 401(k) contributions would count as emergency savings.
+
+- **Moving money between their own accounts with us doesn't count.** One small step is to pick a separate account, so
+  counting transfers would make the small steps look better than they are.
+- **One big deposit isn't enough,** because it could be savings moved from another bank.
+- **We can't use "has a month of essentials saved".** We'd only know that for people who answered our questions, and
+  the no-card group is never asked.
+
+| Result, with made-up numbers | No card | One card | Small steps | Decision |
+|---|---|---|---|---|
+| The journey works | 20% | 25% | 30% | Keep the small steps, and split more levels |
+| Cards help, but the steps add less than we agreed | 20% | 25% | 25% | Use one card, which is simpler |
+| The steps get in the way | 20% | 25% | 20% | Use one card |
+| Nothing helps | 20% | 20% | 20% | Stop showing cards for this level |
+
+**What we look at after 90 days:** where people in the small steps group stop. If many set a goal but few pick an
+account, fix that step for the next test. **This isn't a pass mark.** People can finish every small step and save
+no more than anyone else.
+
+**Before it starts,** everything on the step 5 list, plus:
+
+- [ ] We can tell when each small step is done. If we can't, the ladder keeps showing it, even after the money is
+      saved. Customers enter the goal amount. For the account and automatic saving, the ladder accepts an "I've
+      done this" tap, but the messaging engine still has to show the button and save the taps
+- [ ] The messaging engine asks the ladder for one card (`--one-card`) for that group, on every visit
+- [ ] "Build your emergency savings" has an approved card
+- [ ] Enough customers choose emergency savings
+
+**This only covers steps inside one level.** Climbing from level to level could take years. Watch it, but don't wait
+for it.
 
 ## Ground rules
 
@@ -168,3 +306,64 @@ Keep a small group on the old engine for 12 months, to see if customers are at l
 | Date | Step | Version | What we found | What we decided |
 |---|---|---|---|---|
 | | | | | |
+
+## Customers needed for the live tests
+
+These are for each group, counting only the customers who count. The two tables count different people, so **turn
+each number into total customers before you compare them:**
+
+> customers per group × number of groups ÷ share of your customers who count
+
+Step 5 needs the larger total. Step 6 only uses the first table.
+
+To see a gain (80% chance of seeing a real one, 5% chance of a false alarm):
+
+| Without it | With it | Customers per group |
+|---|---|---|
+| 2% | 3% | about 3,800 |
+| 5% | 5.5% | about 31,200 |
+| 5% | 6% | about 8,200 |
+| 5% | 7% | about 2,200 |
+| 10% | 11% | about 14,700 |
+| 20% | 21% | about 25,600 |
+| 20% | 22% | about 6,500 |
+| 20% | 23% | about 2,900 |
+| 20% | 25% | about 1,100 |
+| 20% | 30% | about 300 |
+
+To rule out a drop from the old engine (80% chance of passing if the two are really the same, 2.5% if the drop is
+as big as the limit):
+
+| Finish a task with the old engine | Biggest drop that would be fine | Customers per group |
+|---|---|---|
+| 2% | 0.5 points | about 12,300 |
+| 5% | 0.5 points | about 29,800 |
+| 5% | 1 point | about 7,500 |
+| 10% | 1 point | about 14,100 |
+| 10% | 2 points | about 3,500 |
+
+**For step 5,** the script from step 2 gives both shares:
+
+- **Does it add value?** Use `--can-see-finished join_workplace_plan maximize_employer_match raise_retirement_savings`.
+  It was 107 of the 400 made-up customers, so three groups of 8,200 would take about 92,000 customers.
+- **Is it as good as the old engine?** Use `--can-see-finished` with every task you can see finished.
+
+**For step 6,** 37 of the 400 made-up customers could be in the test if they all chose emergency savings. At that
+rate, this many customers would have to choose it:
+
+| Real gain from small steps | Three groups | Small steps and one card only |
+|---|---|---|
+| 20% to 25% | about 35,000 | about 24,000 |
+| 20% to 23% | about 95,000 | about 64,000 |
+| 20% to 22% | about 211,000 | about 141,000 |
+| 20% to 21% | about 830,000 | about 553,000 |
+
+**Plan for a small gain.** Similar messages gained about 1 point over no message, and small steps only have to add to
+what one card does. Also, 18 of those 37 start with the small cushion in both card groups, which makes a difference
+harder to see.
+
+**If there aren't enough for step 5,** drop the old engine group first, and let the blind review compare the
+two engines. The no-card group has to stay.
+
+**If there aren't enough for step 6,** drop the no-card group, and compare small steps with one card. That still tests
+the journey, but not if either one beats doing nothing.

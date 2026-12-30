@@ -44,6 +44,7 @@ class Task:
     self_directed_ask: bool = False  # an intake task self-directed customers can be asked too
     needs_money: bool = False  # takes spare money, so it waits for its level
     toward: str | None = None  # the bigger task it is a small step toward
+    done_button: bool = False  # its card can have an "I've done this" button
 
 
 @dataclass(frozen=True)

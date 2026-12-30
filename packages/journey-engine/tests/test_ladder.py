@@ -219,8 +219,10 @@ def test_json() -> None:
         "client": "c1",
         "version": "v1",
         "level": {"number": 3, "of": 7, "name": "Match", "why": "why 3"},
-        "next_tasks": [{"task": "match", "level": 3, "state": "open", "due": None, "advisor": False}],
-        "meanwhile": [{"task": "will", "level": 4, "state": "unknown", "due": None, "advisor": False}],
+        "next_tasks": [{"task": "match", "level": 3, "state": "open", "due": None, "advisor": False,
+                        "done_button": False}],
+        "meanwhile": [{"task": "will", "level": 4, "state": "unknown", "due": None, "advisor": False,
+                       "done_button": False}],
         "questions": [{"task": "income", "advisor": False}],
     }
     assert json.loads(to_json(TABLE, task_list, placed()))["level"] is None
@@ -314,3 +316,17 @@ def test_json_for_a_topic_says_what_is_part_of_it() -> None:
     shown = json.loads(to_json(TABLE, task_list, explored(SAVING, match=OPEN, save=OPEN)))
     assert shown["topic"] == "picked"
     assert [step["in_topic"] for step in shown["next_tasks"]] == [False, True]
+
+
+def test_the_done_button_shows_only_on_tasks_that_have_one_and_never_for_an_advisor() -> None:
+    table = replace(
+        TABLE,
+        tasks=tuple(replace(t, done_button=True) if t.id in ("will", "claim") else t for t in TABLE.tasks),
+    )
+    rows = {item.id: SKIP for item in TABLE.tasks}
+    rows |= {"will": UNSURE, "wishes": OPEN, "claim": replace(UNSURE, advisor=True)}
+    place = pick(table, TaskList("c1", "v1", TODAY, rows), TODAY)
+    steps = (*place.next, *place.meanwhile)
+    assert {step.task: step.done_button for step in steps} == {
+        "will": True, "wishes": False, "claim": False,
+    }  # fmt: skip
