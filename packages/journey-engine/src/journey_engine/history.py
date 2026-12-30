@@ -7,22 +7,28 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from journey_engine.engine import Plan, Recommendation
+from journey_engine.ladder import Place, Step
 from journey_engine.task_list import TaskList
 
 
-def save(path: Path, task_list: TaskList, plan: Plan, saved_at: datetime) -> None:
+def save(path: Path, task_list: TaskList, place: Place, saved_at: datetime) -> None:
     """Add one line of JSON to the history file.
 
     The file is private to this user, and existing lines are never changed.
     """
+    level = place.level and {
+        "number": place.number,
+        "name": place.level.name,
+        "why": place.level.why,
+    }
     record = {
         "saved_at": saved_at.isoformat(),
         "client": task_list.client,
         "version": task_list.version,
         "as_of": task_list.as_of.isoformat(),
-        "shown_to_client": _steps(plan.next_steps),
-        "sent_to_advisor": _steps(plan.for_advisor),
+        "level": level,
+        "shown_to_client": _steps(place.for_client),
+        "sent_to_advisor": _steps(place.for_advisor),
         "tasks": _tasks(task_list),
     }
     line = (json.dumps(record) + "\n").encode()
@@ -36,10 +42,11 @@ def save(path: Path, task_list: TaskList, plan: Plan, saved_at: datetime) -> Non
         os.close(file)
 
 
-def _steps(steps: Iterable[Recommendation]) -> list[dict[str, Any]]:
+def _steps(steps: Iterable[Step]) -> list[dict[str, Any]]:
     return [
         {
-            "task": step.task_id,
+            "task": step.task,
+            "state": "open" if step.is_open else "unknown",
             "message": step.message,
             "why": step.why,
             "due": step.due.isoformat() if step.due else None,

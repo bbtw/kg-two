@@ -1,14 +1,16 @@
 # Every planning task, one entry each. Draft for advisors to correct.
 #
-# Tasks are never linked to each other. Each one says what it needs and what it
-# gives, and the order follows from that.
+# The levels below set the order. Tasks are never linked to each other. Each one says
+# what it needs and what it gives.
 #
 # Both apps read this file, and each uses its own part:
 #
 #   Shared
-#     needs        results that must be in place first
+#     needs        results it builds on
 #     gives        the result other tasks can need
 #     calculates   a number worked out from the facts, not a step for the client
+#     toward       the bigger task this is a small step toward. The step is only shown while we know the
+#                  bigger task is for them and isn't done. Used in place of applies_to
 #
 #   processor: who the task is for, and when it is completed
 #     scope        person, or household when a partner's facts matter too
@@ -20,14 +22,16 @@
 #     specialist   another engine says if it applies, is completed, and when it is due.
 #                  applies_to and due are only used until that engine answers. With no due
 #                  here, a date in its answer is ignored
-#     reconfirm_after_family_change   moves to the top until the client answers again
+#     reconfirm_after_family_change   comes first in the meantime until the client answers again
 #
-#   engine: how it ranks, and what the client sees
+#   engine: what the client sees
 #     phase        1 for saving and retirement, and beneficiaries on our accounts. 2 for what an advisor would have to ask
 #                  about, such as life events and health care, and everything else
-#     importance   top, high, medium, or low
+#     importance   top, high, medium, or low. The ladder doesn't use it. scripts/check_customer_data.py
+#                  does, to count who could be in the live test
 #     action       shown when the task is not completed
 #     ask          shown when we don't know, if different from action
+#     needs_money  takes spare money, or decides if there is any, so on the ladder it waits for its level
 #     self_directed_ask   for tasks in an intake area: self-directed customers can be asked too
 #
 # Tasks in an area marked intake only collect facts. Self-directed customers never
@@ -36,7 +40,7 @@
 # Raise the version with every change. The engine refuses a task list made with
 # a different version.
 
-version: 0.19-draft
+version: 0.21-draft
 
 # Self-directed customers only get tasks up to this phase. Advised clients get them all.
 self_directed_phase: 1
@@ -59,100 +63,191 @@ areas:
 topics:
   emergency_savings:
     name: Emergency savings
-    tasks: [build_emergency_savings]
+    tasks:
+      - save_small_cushion
+      - set_emergency_savings_goal
+      - choose_emergency_savings_account
+      - automate_emergency_savings
+      - save_one_month
+      - build_emergency_savings
     needs: [income, payments_caught_up, spending_covered, no_high_interest_debt]
   retirement:
     name: Retirement
     areas: [saving, strategy, preparing, living]
     needs: [payments_caught_up]
 
-# One short, straight line of steps for customers in the same situation. See
-# docs/journeys-draft.md. Checked from top to bottom, and the first one that fits is theirs.
-# Only used with journey-engine --journey, until the check on real customers passes.
+# The ladder: 20 levels, checked from the first. A client is on the lowest level with a task we know is
+# open, and its tasks, in order, are their small journey. Every task is on exactly one level.
+# Three rules bend the line:
 #
-#   processor: who it fits. The last journey has none of these, because it is for everyone else
-#     any_open      fits if any of these tasks is for them and not completed
-#     when          or if this check or yes/no fact says so
-#     likely_when   used when we don't know: a guess from their age, or from one partner's facts
-#
-#   engine: what they see
-#     steps         in order. Ones that are done or not for them are skipped
-#     why           one sentence that explains the order
-journeys:
-  - id: back_on_track
-    processor:
-      any_open: [catch_up_payments, balance_spending]
-    engine:
-      name: Get back on track
-      why: Missed payments cost more every month, and nothing else works until there is money left over
-      steps: [catch_up_payments, balance_spending]
-
+#   1. Dates jump it: any deadline within 60 days, and the tasks on a level marked jumps_line.
+#   2. Only a task marked needs_money waits for its level. Free ones can be done in the meantime.
+#   3. Missing facts hold nobody back, so a level is never theirs because of something we don't know.
+levels:
+  - id: know_where_you_stand
+    name: Know where you stand
+    why: Every other level depends on these answers
+    tasks:
+      - confirm_household
+      - confirm_income
+      - confirm_spending
+      - list_accounts
+      - list_debts
+      - list_insurance
+  - id: keep_up_with_bills
+    name: Keep up with bills
+    why: Missed payments cost more every month, and nothing else works until there is money left over
+    tasks:
+      - catch_up_payments
+      - balance_spending
+      - check_benefits
+  - id: save_a_small_cushion
+    name: Save a small cushion
+    why: It keeps a surprise bill off a credit card
+    tasks:
+      - save_small_cushion
+  - id: insure_health_home_and_car
+    name: "Insure health, home, and car"
+    why: One illness or accident could undo everything after this
+    tasks:
+      - get_health_coverage
+      - cover_new_child
+      - review_home_and_car_insurance
+  - id: get_the_match
+    name: Get the full employer match
+    why: It is money you would otherwise lose
+    tasks:
+      - join_workplace_plan
+      - maximize_employer_match
   - id: pay_off_expensive_debt
-    processor:
-      any_open: [pay_high_interest_debt]
-    engine:
-      name: Pay off expensive debt
-      why: The match is money you would otherwise lose, and then the debt costs more than savings are likely to earn
-      steps: [join_workplace_plan, maximize_employer_match, pay_high_interest_debt]
-
-  - id: make_the_money_last
-    processor:
-      when: is_retired
-      likely_when: has_usual_retirement_age
-    engine:
-      name: Make the money last
-      why: A missed required withdrawal can mean a tax penalty, and the rest depends on how much you take out
-      steps:
-        - take_first_rmd
-        - take_rmd
-        - decide_social_security
-        - choose_pension_payout
-        - plan_early_health_coverage
-        - set_withdrawal_plan
-        - set_cash_reserve_and_mix
-        - check_money_lasts
-
+    name: Pay off high-interest debt
+    why: It costs more than savings are likely to earn
+    tasks:
+      - look_for_lower_rate
+      - set_debt_payoff_amount
+      - automate_debt_payment
+      - pay_high_interest_debt
+  - id: build_emergency_savings
+    name: Build full emergency savings
+    why: It covers you if you lose your income
+    tasks:
+      - set_emergency_savings_goal
+      - choose_emergency_savings_account
+      - automate_emergency_savings
+      - save_one_month
+      - build_emergency_savings
+  - id: protect_income_and_family
+    name: Protect your income and family
+    why: The rest of the plan depends on your pay
+    tasks:
+      - calculate_life_insurance_need
+      - close_life_insurance_gap
+      - close_disability_gap
+  - id: put_wishes_in_writing
+    name: Put your wishes in writing
+    why: Otherwise state law and old forms decide for you
+    tasks:
+      - confirm_beneficiaries
+      - sign_will
+      - name_guardians
+      - sign_power_of_attorney
+      - sign_health_care_wishes
+  - id: pay_the_right_tax
+    name: Pay the right tax on time
+    why: It avoids a surprise bill or a penalty
+    tasks:
+      - check_withholding
+      - pay_estimated_taxes
+  - id: set_a_retirement_goal
+    name: Set a retirement goal
+    why: You need a goal to know how much is enough
+    tasks:
+      - set_retirement_goal
+      - get_social_security_estimate
+      - get_pension_estimate
+      - calculate_savings_gap
+  - id: save_enough
+    name: Save enough to reach it
+    why: Saving enough each year keeps the goal on track
+    tasks:
+      - open_retirement_account
+      - choose_savings_accounts
+      - choose_pretax_or_roth
+      - make_ira_contribution
+      - use_hsa
+      - raise_retirement_savings
+      - turn_on_automatic_increases
+      - use_catch_up_contributions
+  - id: invest_it_well
+    name: Invest it well
+    why: The mix should fit your goal and how long you have
+    tasks:
+      - choose_investment_mix
+      - rebalance_investments
+      - reduce_single_stock
+      - decide_old_workplace_plans
+  - id: handle_other_debt
+    name: Handle lower-interest debt
+    why: It costs less than expensive debt, so it can wait until saving is on track
+    tasks:
+      - choose_student_loan_plan
+  - id: save_for_other_goals
+    name: Save for other goals
+    why: You can borrow for school, but not for retirement
+    tasks:
+      - set_education_goal
+      - start_education_savings
   - id: get_ready_to_retire
-    processor:
-      when: retires_within_five_years
-      likely_when: is_close_to_retirement_age
-    engine:
-      name: Get ready to retire
-      why: The match is money you would otherwise lose. Then Social Security and any pension set how much your own savings have to cover
-      steps:
-        - join_workplace_plan
-        - maximize_employer_match
-        - set_retirement_goal
-        - get_social_security_estimate
-        - decide_social_security
-        - choose_pension_payout
-        - test_retirement_budget
-        - plan_early_health_coverage
+    name: Get ready to retire
+    why: Some of these choices can't be changed later
+    jumps_line: true  # each task's own check says when retirement is close enough
+    tasks:
+      - test_retirement_budget
+      - decide_social_security
+      - choose_pension_payout
+      - plan_early_health_coverage
+  - id: plan_health_care
+    name: Plan health care in retirement
+    why: Signing up late can leave a gap and raise your costs for life
+    tasks:
+      - sign_up_for_medicare
+      - review_medicare_plan
+      - plan_long_term_care
+  - id: turn_savings_into_income
+    name: Turn savings into income
+    why: How much you take out decides how long it lasts
+    tasks:
+      - calculate_income_gap
+      - set_withdrawal_plan
+      - set_cash_reserve_and_mix
+      - take_first_rmd
+      - take_rmd
+      - check_money_lasts
+  - id: lower_lifetime_taxes
+    name: Lower lifetime taxes
+    why: It helps most once income and withdrawals are settled
+    tasks:
+      - decide_roth_conversion
+      - review_gains
+  - id: protect_and_pass_on
+    name: Protect and pass on what you have
+    why: It keeps what you built, and gets it to the right people
+    tasks:
+      - decide_extra_liability
+      - plan_for_surviving_partner
+      - decide_trust
+      - review_estate_documents
+      - claim_survivor_benefits
+      - take_inherited_withdrawal
 
-  - id: build_a_safety_net
-    processor:
-      any_open: [build_emergency_savings]
-      likely_when: is_probably_short_on_savings
-    engine:
-      name: Build a safety net
-      why: The match can't be claimed later, and then savings cover a lost job or a surprise bill
-      steps: [join_workplace_plan, maximize_employer_match, build_emergency_savings]
+# A step that is only on its level because of another one. Unless we know that one is for them, it goes
+# first on the level named here. Without an employer match, a plan at work is one more way to save, and
+# paying off expensive debt comes before it.
+moves:
+  join_workplace_plan: {unless: maximize_employer_match, level: save_enough}
 
-  - id: save_enough_for_retirement
-    processor: {}
-    engine:
-      name: Save enough for retirement
-      why: Start with an account and any match, because that's money you'd otherwise lose. Then set a goal, so you can tell how much is enough
-      steps:
-        - join_workplace_plan
-        - open_retirement_account
-        - maximize_employer_match
-        - set_retirement_goal
-        - raise_retirement_savings
-        - choose_investment_mix
-
-# What to finish first. Until all of it is done, or not for them, a journey step keeps its place but
-# can only say "see if", and a single card isn't shown.
+# What to finish first. Until all of it is done, or not for them, a step on their level keeps its place but
+# can only say "see if", and a step from another level isn't shown.
 wait_for:
   raise_retirement_savings: &money_problems
     [catch_up_payments, balance_spending, pay_high_interest_debt, build_emergency_savings]
@@ -303,6 +398,7 @@ tasks:
       area: foundation
       phase: 1
       importance: top
+      needs_money: true
       action: Catch up on the payments you've missed, or ask the lender for a plan.
       why: Missed payments add fees and hurt your credit
 
@@ -319,9 +415,79 @@ tasks:
       area: foundation
       phase: 1
       importance: high
+      needs_money: true
       action: Make a spending plan that fits your take-home pay.
       ask: How much do you take home each year, after tax and payroll deductions?
       why: Paying off debt and saving both need money left over
+
+  - id: save_small_cushion
+    name: Save a small cushion
+    needs: [household, accounts]
+    processor:
+      scope: household
+      applies_to: everyone
+      done_when: has_small_cushion
+    engine:
+      area: foundation
+      phase: 1
+      importance: high
+      needs_money: true
+      action: Set aside a first $500 for surprise bills.
+      ask: Do you have at least $500 set aside for surprise bills?
+      why: It keeps a surprise bill off a credit card
+
+  - id: look_for_lower_rate
+    name: Look for a lower rate
+    needs: [debts]
+    toward: pay_high_interest_debt
+    processor:
+      scope: person
+      records: [looked_for_lower_rate]
+      done_when: looked_for_lower_rate
+      can_decline: true
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      action: Ask your card company for a lower rate, and compare cheaper loans.
+      ask: Have you looked for a lower rate on your high-interest debt?
+      why: At a lower rate, more of each payment goes to what you owe
+
+  - id: set_debt_payoff_amount
+    name: Set a monthly debt payment
+    needs: [debts]
+    gives: debt_payoff_amount
+    toward: pay_high_interest_debt
+    processor:
+      scope: person
+      records: [debt_payoff_monthly]
+      done_when: has_debt_payoff_amount
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      needs_money: true
+      action: Choose what to pay each month above the minimums, and put it toward the highest rate first.
+      ask: How much do you pay each month above the minimums on your high-interest debt?
+      why: With a set amount, you can see when you'll be done
+
+  - id: automate_debt_payment
+    name: Make debt payments automatic
+    needs: [debts, debt_payoff_amount]
+    toward: pay_high_interest_debt
+    processor:
+      scope: person
+      records: [debt_payment_automatic]
+      done_when: debt_payment_automatic
+      can_decline: true
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      needs_money: true
+      action: Set up your debt payment so it goes out every month.
+      ask: Does your debt payment go out automatically every month?
+      why: You don't have to decide again each month
 
   - id: pay_high_interest_debt
     name: Pay off high-interest debt
@@ -335,8 +501,78 @@ tasks:
       area: foundation
       phase: 1
       importance: high
-      action: Pay off your high-interest debt, starting with the highest rate.
+      needs_money: true
+      action: Keep going until your high-interest debt is paid off.
+      ask: Do you carry any high-interest debt, such as a credit card balance?
       why: Paying it off saves more than most investments are likely to earn
+
+  - id: set_emergency_savings_goal
+    name: Set an emergency savings goal
+    needs: [spending]
+    gives: emergency_savings_goal
+    toward: build_emergency_savings
+    processor:
+      scope: person
+      records: [emergency_savings_goal]
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      action: Choose how much to save for emergencies. Three months of essentials is a good start.
+      ask: How much do you want to have saved for emergencies? Three months of essentials is a good start.
+      why: A goal tells you when you have enough
+
+  - id: choose_emergency_savings_account
+    name: Pick an account for emergency savings
+    needs: [accounts]
+    gives: emergency_savings_account
+    toward: build_emergency_savings
+    processor:
+      scope: person
+      records: [emergency_savings_kept_apart]
+      done_when: emergency_savings_kept_apart
+      can_decline: true
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      action: Keep your emergency savings in a savings account, apart from everyday spending.
+      ask: Do you keep your emergency savings in an account apart from everyday spending?
+      why: Money kept apart is harder to spend by accident
+
+  - id: automate_emergency_savings
+    name: Make emergency saving automatic
+    needs: [emergency_savings_goal, emergency_savings_account]
+    toward: build_emergency_savings
+    processor:
+      scope: person
+      records: [emergency_saving_automatic]
+      done_when: emergency_saving_automatic
+      can_decline: true
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      needs_money: true
+      action: Move a set amount into your emergency savings every payday, or every month if you're retired.
+      ask: Does a set amount move into your emergency savings automatically?
+      why: It builds up without another decision
+
+  - id: save_one_month
+    name: Save one month of essentials
+    needs: [spending, accounts]
+    toward: build_emergency_savings
+    processor:
+      scope: person
+      done_when: has_one_month_saved
+    engine:
+      area: foundation
+      phase: 1
+      importance: medium
+      needs_money: true
+      action: Get to one month of essentials first.
+      ask: Do you have at least one month of essentials set aside?
+      why: It covers a month if your pay stops
 
   - id: build_emergency_savings
     name: Save for emergencies
@@ -350,8 +586,9 @@ tasks:
       area: foundation
       phase: 1
       importance: high
-      action: Build your emergency savings up to your goal.
-      ask: How much do you want to have saved for emergencies, and how much do you have now?
+      needs_money: true
+      action: Keep going until you reach your emergency savings goal.
+      ask: How much do you have set aside for emergencies?
       why: It covers you if you lose your income, and keeps a surprise bill from becoming debt
 
   - id: check_benefits
@@ -400,6 +637,7 @@ tasks:
       area: saving
       phase: 1
       importance: high
+      needs_money: true
       action: Join your employer's retirement plan and choose how much to put in.
       ask: Does your employer offer a retirement plan, and how much of your pay do you put in?
       why: Saving straight from your pay is an easy way to build toward retirement
@@ -415,8 +653,9 @@ tasks:
       area: saving
       phase: 1
       importance: top
+      needs_money: true
       action: Raise your contribution to get your employer's full match.
-      why: You are missing part of your employer's match
+      why: You can't go back later for a match you missed
 
   - id: set_retirement_goal
     name: Set retirement goal
@@ -494,6 +733,7 @@ tasks:
       area: saving
       phase: 1
       importance: high
+      needs_money: true
       action: Raise your retirement savings to reach your target.
       why: Saving enough each year keeps your goal on track
 
@@ -510,6 +750,7 @@ tasks:
       area: saving
       phase: 2
       importance: low
+      needs_money: true
       action: Start contributing to a health savings account.
       ask: Do you contribute to a health savings account?
       why: Money used for medical costs is never taxed by the federal government
@@ -526,6 +767,7 @@ tasks:
       area: saving
       phase: 1
       importance: medium
+      needs_money: true
       action: Open a retirement account, such as an IRA.
       why: Without a plan at work, you need your own place to save
 
@@ -544,6 +786,7 @@ tasks:
       area: strategy
       phase: 1
       importance: medium
+      needs_money: true
       action: Review which accounts you're saving in this year.
       ask: Which accounts do you plan to save in this year, such as your plan at work or an IRA?
       why: Each type of account has its own limits and tax rules
@@ -560,6 +803,7 @@ tasks:
       area: strategy
       phase: 1
       importance: medium
+      needs_money: true
       action: Review your pre-tax or Roth choice for this year.
       ask: Have you decided between pre-tax and Roth contributions?
       why: It affects your taxes now and in retirement
@@ -577,6 +821,7 @@ tasks:
       area: strategy
       phase: 1
       importance: medium
+      needs_money: true
       action: Make your IRA contribution for this year.
       ask: Have you put money into an IRA for this year?
       why: Each year has its own limit, and you can't go back and use it later
@@ -594,6 +839,7 @@ tasks:
       area: strategy
       phase: 1
       importance: medium
+      needs_money: true
       action: Set your plan contribution to go up a little each year.
       ask: Does your plan contribution go up automatically each year?
       why: Small yearly increases move you toward your target without another decision
@@ -611,6 +857,7 @@ tasks:
       area: strategy
       phase: 1
       importance: medium
+      needs_money: true
       action: Set up the extra contributions allowed from age 50.
       ask: Do you use the extra contributions allowed from age 50?
       why: They let you save more in the years when you may have the most room to
@@ -691,6 +938,7 @@ tasks:
       area: protection
       phase: 2
       importance: high
+      needs_money: true
       action: Add life insurance to cover the people who rely on your income.
       why: Your current coverage may not replace your income for long enough
 
@@ -706,6 +954,7 @@ tasks:
       area: protection
       phase: 2
       importance: high
+      needs_money: true
       action: Add disability insurance to protect your paycheck.
       why: Your plan depends on being able to earn
 
@@ -749,6 +998,7 @@ tasks:
       area: protection
       phase: 2
       importance: high
+      needs_money: true
       action: Get health coverage through work, the marketplace, or Medicaid.
       why: One illness could undo the rest of your plan
 
@@ -1248,6 +1498,7 @@ tasks:
       area: education
       phase: 2
       importance: low
+      needs_money: true
       action: Set up regular education savings, such as a 529 plan.
       ask: Have you started saving for education?
       why: Regular saving is the easiest way to reach the goal

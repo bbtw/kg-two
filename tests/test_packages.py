@@ -64,8 +64,11 @@ def test_history_shows_what_was_recommended_and_then_completed(tmp_path: Path) -
 
     before, after = (json.loads(line) for line in history.read_text().splitlines())
     assert [before["client"], before["as_of"], after["as_of"]] == ["c-17", "2026-11-15", "2026-12-01"]
-    assert len(before["shown_to_client"]) == 3
-    assert all(step["message"] in first_screen for step in before["shown_to_client"])
+    assert [before["level"]["number"], after["level"]["number"]] == [5, 6]
+    for step in before["shown_to_client"]:
+        assert step["message"] in first_screen and step["why"] in first_screen
+    # And nothing was shown that isn't in the record.
+    assert first_screen.count("     Why: ") == len(before["shown_to_client"])
 
     finished = [
         task

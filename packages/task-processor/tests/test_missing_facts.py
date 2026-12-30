@@ -48,7 +48,9 @@ def test_taking_one_fact_away_names_that_fact(person: dict[str, Any], name: str)
     assert missing.keys() == {task for task, answer in after.items() if is_unknown(answer)}
     newly_unknown = {t for t in after if is_unknown(after[t]) and not is_unknown(before[t])}
     if name in HAS_FALLBACK:
-        assert not newly_unknown
+        asks = {"set_emergency_savings_goal"} if name == "emergency_savings_goal" else set()
+        assert newly_unknown == asks
+        assert all(missing[task] == {name} for task in asks)
     for task in newly_unknown:
         assert name in missing[task], task
         assert not (missing[task] - {name}) & person.keys(), task  # the rest really are missing

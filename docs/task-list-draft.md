@@ -1,5 +1,10 @@
 # Draft: a richer saving and retirement task list
 
+> **Written before [the ladder](ladder.md).** Each new task now needs a level too. "Save a small
+> cushion" came later, with the ladder, so the lists and counts here leave it out. They also leave out
+> the small steps toward paying off debt and saving for emergencies. Those steps cover two tasks
+> proposed below: "Set up automatic saving" and "Make a plan to pay off high-interest debt".
+
 **Status:** the seven new tasks marked **Added** are in `tasks.yaml`. Everything else
 marked New is still a proposal.
 

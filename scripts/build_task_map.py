@@ -277,18 +277,18 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 
 <header>
 <h1>Task map</h1>
-<p>Which tasks have to come before others. Every line comes from what a task says it needs.</p>
-<p>Version {{version}}, with {{total}} tasks and {{links}} links between steps. See also the <a href="overview.html">overview</a>.</p>
+<p>What each task builds on. Every line comes from what a task says it needs. This isn’t the order customers see: <a href="ladder.md">the ladder</a> sets that.</p>
+<p>Version {{version}}, with {{total}} tasks and {{links}} links between steps.</p>
 </header>
 
 <section>
 <h2>First phase: saving and retirement</h2>
-<p>Read left to right: an arrow means "finish this first". Point to a task, or tap it, to see everything before and after it.</p>
+<p>Read left to right: an arrow points to a task that builds on the one before it. Point to a task, or tap it, to see everything before and after it.</p>
 <div class="scroll">
 {{map}}
 </div>
 <p><span class="key"></span> A number we work out, not a step for the customer.</p>
-<p>A customer only sees the tasks that apply to them. A task they've finished, or that isn't for them, holds nothing back.</p>
+<p>A customer only sees the tasks that apply to them.</p>
 <details><summary>The same links as a list</summary>
 <div class="table"><table><tr><th>Task</th><th>Finish first</th></tr>
 {{first_rows}}
@@ -296,8 +296,8 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 </section>
 
 <section class="tint">
-<h2>First phase: tasks that wait for nothing</h2>
-<p>No other step has to come first, so only their importance and deadlines decide when they show.</p>
+<h2>First phase: tasks that don't build on another step</h2>
+<p>They may still need a fact, such as income.</p>
 <div class="groups">
 {{first_free}}
 </div>
@@ -305,7 +305,7 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 
 <section>
 <h2>Later, with advisors</h2>
-<p>Few of these wait for another step:</p>
+<p>Few of these build on another step:</p>
 <div class="table"><table><tr><th>Task</th><th>Finish first</th></tr>
 {{later_rows}}
 </table></div>
@@ -317,8 +317,8 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 
 <section class="tint">
 <h2>What isn't drawn</h2>
-<p>The {{questions}} tasks that only collect facts, such as income and debts. Nearly every task needs at least one of them, so drawing them would hide everything else. Advised clients are asked for those facts first. Self-directed customers never wait for them.</p>
-<p>On the picture, a direct line is left out when a longer path already shows the same order. The list has every link.</p>
+<p>The {{questions}} tasks that only collect facts, such as income and debts. Nearly every task needs at least one of them, so drawing them would hide everything else. Nobody has to wait for them.</p>
+<p>On the picture, a direct line is left out when a longer path already shows the same link. The list has every link.</p>
 </section>
 
 <script>

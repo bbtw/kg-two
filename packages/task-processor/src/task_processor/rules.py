@@ -9,6 +9,7 @@ SPECIALIST_ANSWER_MAX_AGE_DAYS = 1  # an older answer from another engine is ign
 
 # --- Foundation ---
 HIGH_INTEREST_PCT = 10  # above usual mortgage rates, so a mortgage doesn't count
+SMALL_CUSHION = 500  # from the CFPB savings booklet
 EMERGENCY_SAVINGS_MONTHS = 3  # used when the client has no goal on file
 LOWER_INCOME = 40_000  # below this, benefits and tax credits are worth checking
 LOWER_INCOME_PER_CHILD = 10_000  # added for each child under 18
@@ -36,8 +37,6 @@ WITHDRAWAL_RATE_PCT = 4  # share of savings spent in the first year of retiremen
 REALISTIC_SAVINGS_PCT = 50  # a target above this share of pay goes to an advisor
 NEAR_RETIREMENT_MONTHS = 24
 EARLY_RETIREMENT_PLANNING_MONTHS = 60
-LIKELY_RETIRED_AGE = 65  # to guess a journey when we don't know if they have retired
-LIKELY_NEAR_RETIREMENT_AGE = 60  # or when they plan to
 CATCH_UP_AGE = 50
 SOCIAL_SECURITY_PLANNING_AGE = 60
 SOCIAL_SECURITY_LATEST_AGE = 70  # waiting longer doesn't raise the payment

@@ -165,28 +165,6 @@ def is_retiring_soon(facts: ClientFacts) -> bool | None:
     return _all([is_not_retired(facts), is_near_retirement(facts)])
 
 
-def retires_within_five_years(facts: ClientFacts) -> bool | None:
-    """Plans to retire within five years, but hasn't yet."""
-    months = rules.EARLY_RETIREMENT_PLANNING_MONTHS
-    return _all([is_not_retired(facts), _retires_within(facts, months)])
-
-
-def has_usual_retirement_age(facts: ClientFacts) -> bool | None:
-    """Is old enough that they have probably retired."""
-    return _has_reached_age(facts, rules.LIKELY_RETIRED_AGE)
-
-
-def is_close_to_retirement_age(facts: ClientFacts) -> bool | None:
-    """Is old enough that they probably plan to retire within a few years."""
-    return _has_reached_age(facts, rules.LIKELY_NEAR_RETIREMENT_AGE)
-
-
-def is_probably_short_on_savings(facts: ClientFacts) -> bool | None:
-    """Their own cash falls short of their goal. A partner may have the rest, so it's a guess."""
-    # Having enough isn't a no here, because an advisor still has to confirm it for a couple.
-    return True if emergency_savings_built(facts) is False else None
-
-
 def is_working(facts: ClientFacts) -> bool | None:
     """Has earned income and hasn't retired."""
     return _all([facts.value("has_earned_income"), is_not_retired(facts)])
@@ -490,6 +468,23 @@ def high_interest_debt_paid(facts: ClientFacts) -> bool | None:
     )
 
 
+def has_debt_payoff_amount(facts: ClientFacts) -> bool | None:
+    """Has set an amount to pay each month above the minimums."""
+    amount = facts.value("debt_payoff_monthly")
+    return None if amount is None else bool(amount > 0)
+
+
+def has_one_month_saved(facts: ClientFacts) -> bool | None:
+    """Has enough cash to cover a month of essentials."""
+    spending = facts.value("essential_spending")
+    return _at_least(facts.value("cash_reserve"), None if spending is None else spending / 12)
+
+
+def has_small_cushion(facts: ClientFacts) -> bool | None:
+    """Has enough cash to cover a small surprise bill."""
+    return _at_least(facts.value("cash_reserve"), rules.SMALL_CUSHION)
+
+
 def emergency_savings_built(facts: ClientFacts) -> bool | None:
     """Cash meets the client's goal, or covers a few months of essentials if they have none."""
     goal = facts.value("emergency_savings_goal")
@@ -752,10 +747,6 @@ CHECKS: dict[str, Check] = {
         is_retired,
         is_near_retirement,
         is_retiring_soon,
-        retires_within_five_years,
-        has_usual_retirement_age,
-        is_close_to_retirement_age,
-        is_probably_short_on_savings,
         is_working,
         has_debts,
         has_high_interest_debt,
@@ -797,6 +788,9 @@ CHECKS: dict[str, Check] = {
         payments_up_to_date,
         spending_within_take_home,
         high_interest_debt_paid,
+        has_debt_payoff_amount,
+        has_one_month_saved,
+        has_small_cushion,
         emergency_savings_built,
         contributes_to_workplace_plan,
         employer_match_captured,

@@ -120,5 +120,6 @@ def test_every_task_needs_the_facts_it_reads_to_decide_who_it_is_for() -> None:
     for task in TABLE.definitions:
         SEEN.clear()
         for client in clients:
-            _answer(task.applies_to, Recorder(client.facts, client.today))
+            if task.applies_to:  # a small step takes its answer from the task it leads to
+                _answer(task.applies_to, Recorder(client.facts, client.today))
         assert SEEN <= upstream(task.id), task.id

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import journey_engine.rules
 import task_processor.rules
-from journey_engine.messaging import State, rank_tasks
+from journey_engine.ladder import pick
 from journey_engine.task_list import TaskRow, parse_task_list
 from journey_engine.tasks import Importance, Task, TaskTable, load_tasks
 from task_processor.definitions import DefinitionTable, load_definitions
@@ -27,8 +27,8 @@ TASKS_FILE = Path(__file__).parent.parent / "tasks.yaml"
 FEWEST_CUSTOMERS = 100  # percentages of fewer would mislead
 SMALLEST_GROUP = 10  # a smaller group could identify someone
 OPEN_TARGET = 0.50  # S1: customers with an open task
-DIFFER_LIMIT = 0.10  # S6: how often a simpler method can differ from the engine
-ENGINE = "The engine"
+DIFFER_LIMIT = 0.10  # S6: how often a simpler method can differ from the ladder
+LADDER = "The ladder"
 SIMPLER_METHODS = ("Fixed checklist", "Known tasks first", "Close deadlines first")
 # What load_facts and the checks raise when a file isn't in the right format.
 BAD_FILE = (ValueError, TypeError, AttributeError, KeyError, ArithmeticError)
@@ -47,7 +47,7 @@ class Totals:
     gaps: Counter[frozenset[str]] = field(default_factory=Counter)  # by the facts to collect
     first_differs: Counter[str] = field(default_factory=Counter)  # by method
     top_three_differ: Counter[str] = field(default_factory=Counter)  # by method
-    swaps: Counter[tuple[str, str]] = field(default_factory=Counter)  # last simple method, engine
+    swaps: Counter[tuple[str, str]] = field(default_factory=Counter)  # last simple method, ladder
 
 
 @dataclass(frozen=True)
@@ -60,15 +60,15 @@ class Setup:
 
 
 def message_tasks(table: TaskTable) -> list[Task]:
-    """List the tasks a message can be about, most important first."""
-    found = [
+    """List the tasks a message can be about, in the ladder's order."""
+    tasks = {task.id: task for task in table.tasks}
+    return [
         task
-        for task in table.tasks
+        for task in (tasks[task_id] for level in table.levels for task_id in level.tasks)
         if task.phase <= table.self_directed_phase
         and not table.areas[task.area].intake
         and not task.calculates
     ]
-    return sorted(found, key=lambda task: task.importance)
 
 
 def live_test_tasks(setup: Setup) -> set[str]:
@@ -82,16 +82,17 @@ def add_customer(totals: Totals, facts: ClientFacts, setup: Setup) -> None:
     """Run both apps for one customer and count the results."""
     made = process(setup.definitions, facts, "customer", Channel.SELF_DIRECTED)
     task_list = parse_task_list(to_json(made))
-    ranked = rank_tasks(setup.table, task_list, setup.today)
+    place = pick(setup.table, task_list, setup.today)
+    steps = (*place.next, *place.meanwhile)
     missing = missing_facts(setup.definitions, facts, Channel.SELF_DIRECTED)
     picks = simple_picks(setup.order, task_list.rows, setup.today)
 
     # Nothing is counted until all of the above has worked, so a bad file is never half counted.
     totals.customers += 1
-    open_tasks = {item.task for item in ranked if item.state is State.OPEN}
+    open_tasks = {step.task for step in steps if step.is_open}
     totals.open.update(open_tasks)
-    totals.unknown.update(item.task for item in ranked if item.state is State.UNKNOWN)
-    totals.asked.update(item.task for item in ranked if item.state is State.ASK)
+    totals.unknown.update(step.task for step in steps if not step.is_open)
+    totals.asked.update(step.task for step in place.questions)
     totals.with_open += bool(open_tasks)
     important = open_tasks & live_test_tasks(setup)
     totals.with_important += bool(important)
@@ -100,16 +101,16 @@ def add_customer(totals: Totals, facts: ClientFacts, setup: Setup) -> None:
         totals.gaps.update(facts_to_collect(missing, setup))
 
     # The simpler methods don't ask questions, so compare tasks only.
-    engine = [item.task for item in ranked if item.state is not State.ASK]
-    if not engine:
+    ladder = [step.task for step in steps]
+    if not ladder:
         totals.with_nothing_left += 1
         return
     for method, tasks in picks.items():
-        totals.first_differs[method] += tasks[:1] != engine[:1]
-        totals.top_three_differ[method] += tasks[:3] != engine[:3]
+        totals.first_differs[method] += tasks[:1] != ladder[:1]
+        totals.top_three_differ[method] += tasks[:3] != ladder[:3]
     last = picks[SIMPLER_METHODS[-1]]
-    if last[0] != engine[0]:
-        totals.swaps[last[0], engine[0]] += 1
+    if last[0] != ladder[0]:
+        totals.swaps[last[0], ladder[0]] += 1
 
 
 def facts_to_collect(missing: dict[str, frozenset[str]], setup: Setup) -> set[frozenset[str]]:
@@ -239,7 +240,7 @@ def report(totals: Totals, setup: Setup, bad_files: int, order_name: str) -> str
         "",
         "## S6. Compare methods on paper",
         "",
-        f"Checklist order: {order_name}. How often each method differs from the engine, for the",
+        f"Checklist order: {order_name}. How often each method differs from the ladder, for the",
         f"{with_message:,} customers with something left to do:",
         "",
         *_table(
@@ -259,7 +260,7 @@ def report(totals: Totals, setup: Setup, bad_files: int, order_name: str) -> str
             f'Where "{SIMPLER_METHODS[-1]}" still differs:',
             "",
             *_table(
-                ("It picks", "The engine picks", "Customers"),
+                ("It picks", "The ladder picks", "Customers"),
                 ((names[a], names[b], share(count, with_message)) for (a, b), count in swaps),
             ),
         ]
@@ -271,7 +272,7 @@ def _simplest(totals: Totals) -> str:
     for method in SIMPLER_METHODS:
         if totals.first_differs[method] < DIFFER_LIMIT * with_message:
             return method
-    return ENGINE
+    return LADDER
 
 
 def _largest[T](counts: Counter[T], most: int) -> list[tuple[T, int]]:
@@ -307,7 +308,7 @@ def main() -> None:
     parser.add_argument("--can-see-finished", nargs="+", default=[], metavar="TASK",
                         help="tasks our own data shows being finished")  # fmt: skip
     parser.add_argument("--order", type=Path,
-                        help="the checklist: one task id per line; default: by importance")  # fmt: skip
+                        help="the checklist: one task id per line; default: the ladder's order")  # fmt: skip
     parser.add_argument("--list-bad-files", type=Path, metavar="FILE",
                         help="write the names of files that can't be read here; "
                              "they may be customer IDs, so keep it private")  # fmt: skip
@@ -340,7 +341,7 @@ def main() -> None:
             f"Read {totals.customers} files and couldn't read {len(bad_files)}. This needs at least "
             f"{FEWEST_CUSTOMERS} customers. To see what is wrong with a file, run task-processor on it."
         )
-    order_name = f"from {args.order.name}" if args.order else "importance, then tasks.yaml"
+    order_name = f"from {args.order.name}" if args.order else "the ladder's"
     print(report(totals, setup, len(bad_files), order_name), end="")
 
 

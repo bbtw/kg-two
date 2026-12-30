@@ -5,8 +5,7 @@ from datetime import date
 from typing import Any
 
 import pytest
-from helpers import DEFINITIONS, TODAY, client_ids, make_facts, plan_for, with_facts
-from journey_engine.engine import Status
+from helpers import DEFINITIONS, TODAY, make_facts, place, with_facts
 from task_processor.definitions import Scope
 from task_processor.facts import ClientFacts
 
@@ -74,6 +73,10 @@ def random_person(rng: random.Random) -> dict[str, Any]:
 FINISHED: dict[str, dict[str, Any]] = {
     "catch_up_payments": {"behind_on_payments": False},
     "balance_spending": {"take_home_pay": 50_000},
+    "save_small_cushion": {"cash_reserve": 500},
+    "set_debt_payoff_amount": {"debt_payoff_monthly": 300},
+    "set_emergency_savings_goal": {"emergency_savings_goal": 10_000},
+    "save_one_month": {"cash_reserve": 3_500},
     "pay_high_interest_debt": {"debts": {"Card": {"balance": 0, "rate_pct": 25}}},
     "build_emergency_savings": {"cash_reserve": 10_000},
     "join_workplace_plan": {"contribution_pct": 1},
@@ -120,7 +123,8 @@ def do_task(facts: ClientFacts, task_id: str, person: dict[str, Any]) -> ClientF
 BOOLS = {
     "automatic_increase_on", "catch_up_set_up", "hsa_contributing", "will_signed", "guardians_named", "money_lasts",
     "power_of_attorney_signed", "health_care_wishes_signed", "education_saving_started",
-    "survivor_benefits_claimed", "child_coverage_added",
+    "survivor_benefits_claimed", "child_coverage_added", "looked_for_lower_rate", "debt_payment_automatic",
+    "emergency_savings_kept_apart", "emergency_saving_automatic",
 }  # fmt: skip
 
 
@@ -129,20 +133,23 @@ def test_no_client_gets_stuck(seed: int) -> None:
     person = random_person(random.Random(seed))
     facts = make_facts()
     for _ in range(150):
-        plan = plan_for(facts)
+        task_list, found = place(facts)
         if person["has_partner"] and facts.get("has_partner"):
-            assert not HOUSEHOLD_TASKS & set(client_ids(plan))
-        if plan.for_client:
-            facts = do_task(facts, plan.for_client[0].task_id, person)
-        elif plan.for_advisor:
-            task_id = plan.for_advisor[0].task_id
+            assert not HOUSEHOLD_TASKS & {step.task for step in found.for_client}
+        # They answer what we ask, then do the first thing we suggest. Their advisor does the same.
+        asked = [step for step in found.questions if not step.advisor]
+        if to_do := [*asked, *found.for_client]:
+            facts = do_task(facts, to_do[0].task, person)
+        elif found.for_advisor:
+            task_id = found.for_advisor[0].task
             if not person["has_partner"]:
-                assert task_id.startswith("calculate_")  # facts that don't add up
-                break
+                assert DEFINITIONS[task_id].calculates  # facts that don't add up, so an advisor looks
+                return
             done = facts.value("advisor_confirmed") or {}
             facts = with_facts(facts, advisor_confirmed={**done, task_id: TODAY})
         else:
-            assert {item.status for item in plan.results} <= {Status.DONE, Status.SKIP}
+            assert found.number is None
+            assert all(row.applies is False or row.completed for row in task_list.rows.values())
             return
     else:
-        pytest.fail(f"still busy: {[s.task_id for s in plan.for_client + plan.for_advisor]}")
+        pytest.fail(f"still busy: {[step.task for step in (*found.for_client, *found.for_advisor)]}")

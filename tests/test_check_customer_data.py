@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from helpers import ROOT, TODAY, make_facts
+from helpers import ROOT, TODAY, example, make_facts
 from journey_engine.tasks import load_tasks
 from task_processor.definitions import load_definitions
 
@@ -105,7 +105,7 @@ def test_nothing_to_collect_is_counted_for_customers_who_have_an_open_task() -> 
 
 
 def test_each_method_adds_one_idea() -> None:
-    known_first = count(NO_BENEFICIARY)  # everything more important is unknown
+    known_first = count(NO_BENEFICIARY)  # everything on a lower level is unknown
     assert known_first.first_differs["Fixed checklist"] == 1
     assert known_first.first_differs["Known tasks first"] == 0
 
@@ -115,13 +115,11 @@ def test_each_method_adds_one_idea() -> None:
     assert deadline.first_differs["Known tasks first"] == 1
     assert deadline.first_differs["Close deadlines first"] == 0
 
-    worker = {
-        "has_earned_income": True, "has_workplace_plan": True, "match_offered": True,
-        "contribution_pct": 0, "match_limit_pct": 6,
-    }  # fmt: skip
-    waits = count(worker)
-    assert waits.first_differs["Close deadlines first"] == 1
-    assert waits.swaps == {("maximize_employer_match", "join_workplace_plan"): 1}
+    retiring = {name: fact.value for name, fact in example("pre_retiree_age_63").facts.items()}
+    retiring["debts"] = {"Card": {"balance": 5_000, "rate_pct": 24}}
+    jumps = count(retiring)  # only the ladder puts retirement choices first
+    assert jumps.first_differs["Close deadlines first"] == 1
+    assert jumps.swaps == {("pay_high_interest_debt", "decide_social_security"): 1}
 
 
 @pytest.mark.parametrize(
@@ -187,7 +185,7 @@ def test_a_checklist_has_to_list_every_task_once(folder: Path, tmp_path: Path) -
     order.write_text("\n".join([first, *(task for task in ORDER if task != first)]))
     result = check(folder, "--order", str(order))
     assert "Checklist order: from order.txt" in result.stdout
-    assert "| Fixed checklist | 80 (40.0%) |" in result.stdout  # the 120 now match the engine
+    assert "| Fixed checklist | 80 (40.0%) |" in result.stdout  # the 120 now match the ladder
 
 
 @pytest.mark.parametrize("options", [("--leave-out", "cash"), ("--can-see-finished", "cash")])

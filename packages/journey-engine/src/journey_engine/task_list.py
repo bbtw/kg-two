@@ -6,6 +6,9 @@ from datetime import date
 from enum import StrEnum
 from typing import Any
 
+from journey_engine import rules
+from journey_engine.tasks import TaskTable
+
 FIELDS = {"task", "applies", "completed", "advisor", "reconfirm", "due"}
 
 
@@ -30,8 +33,6 @@ class TaskList:
     as_of: date
     rows: dict[str, TaskRow]  # by task id
     channel: Channel = Channel.ADVISED
-    journey: str = ""
-    journey_certain: bool = False  # False when a missing fact could change it
 
 
 class TaskListError(ValueError):
@@ -50,13 +51,28 @@ def parse_task_list(text: str) -> TaskList:
             rows[item["task"]] = _parse_row(item)
         if not isinstance(raw["client"], str) or not raw["client"]:
             raise TaskListError("client must be an ID")
-        certain = bool(_parse_flag("journey", "journey_certain", raw["journey_certain"]))
         channel = Channel(raw["channel"])
-        return TaskList(raw["client"], raw["version"], as_of, rows, channel, raw["journey"], certain)
+        return TaskList(raw["client"], raw["version"], as_of, rows, channel)
     except (json.JSONDecodeError, KeyError, TypeError) as error:
         raise TaskListError(f"not a task list: {error!r}") from error
     except ValueError as error:
         raise TaskListError(str(error)) from error
+
+
+def check_list(table: TaskTable, task_list: TaskList, today: date) -> None:
+    """Refuse a list that could lead to wrong advice."""
+    ids = {task.id for task in table.tasks}
+    problems: list[str] = []
+    if task_list.version != table.version:
+        problems.append(f"it uses version {task_list.version}, but the engine has {table.version}")
+    if missing := sorted(ids - task_list.rows.keys()):
+        problems.append(f"it is missing {', '.join(missing)}")
+    if unknown := sorted(task_list.rows.keys() - ids):
+        problems.append(f"the engine doesn't know {', '.join(unknown)}")
+    if not 0 <= (today - task_list.as_of).days <= rules.LIST_MAX_AGE_DAYS:
+        problems.append(f"it is dated {task_list.as_of}, and today is {today}")
+    if problems:
+        raise TaskListError("; ".join(problems))
 
 
 def _parse_row(item: dict[str, Any]) -> TaskRow:

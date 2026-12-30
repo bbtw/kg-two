@@ -13,7 +13,7 @@ ROW = {"task": "a", "applies": 1, "completed": None, "advisor": 0, "reconfirm": 
 
 def text(*rows: dict[str, Any], **changes: Any) -> str:
     whole = {"client": "c1", "version": "v1", "as_of": "2026-11-15", "channel": "advised"}
-    return json.dumps({**whole, "journey": "debt", "journey_certain": 0, "tasks": list(rows), **changes})
+    return json.dumps({**whole, "tasks": list(rows), **changes})
 
 
 def test_reads_1_0_and_null() -> None:
@@ -37,8 +37,6 @@ def test_reads_1_0_and_null() -> None:
         (text(ROW, client=7), "client must be an ID"),
         (text(ROW, channel="email"), "not a valid Channel"),
         (text(ROW).replace("channel", "chanel"), "channel"),
-        (text(ROW, journey_certain=2), "journey_certain must be 0, 1, or null, got 2"),
-        (text(ROW).replace("journey_certain", "certain"), "journey_certain"),
         (text({"task": "a", "applies": 1, "completed": 1}), "missing or unexpected fields: advisor, due, reconfirm"),
         (text({**ROW, "income": 5}), "unexpected fields: income"),
     ],
@@ -56,6 +54,7 @@ def test_bad_lists_are_rejected(bad: str, message: str) -> None:
         (1, {"id": "confirm_household"}, {}, "listed twice"),
         (1, {"gives": "household"}, {}, "given by two tasks"),
         (0, {"typo": 1}, {}, "typo"),
+        (0, {"toward": "magic"}, {}, "confirm_household: unknown task magic"),
         (0, {}, {"area": "nowhere"}, "unknown area nowhere"),
         (0, {}, {"importance": "urgent"}, "URGENT"),
         (0, {}, {"typo": 1}, "typo"),
@@ -92,24 +91,49 @@ def test_bad_topics_are_rejected(tmp_path: Path, topic: dict[str, object], messa
 
 
 @pytest.mark.parametrize(
-    ("part", "value", "message"),
+    ("wait_for", "wrong"),
     [
-        ("steps", ["magic"], "back_on_track: magic is not a step"),
-        ("steps", ["list_debts"], "back_on_track: list_debts is not a step"),  # a question
-        ("steps", ["calculate_savings_gap"], "calculate_savings_gap is not a step"),
-        ("typo", 1, "typo"),
+        ({"magic": []}, "magic"),
+        ({"sign_will": ["magic"]}, "magic"),
+        ({"sign_will": ["list_debts"]}, "list_debts"),  # a question
+        ({"sign_will": ["calculate_savings_gap"]}, "calculate_savings_gap"),
     ],
 )
-def test_bad_journeys_are_rejected(tmp_path: Path, part: str, value: object, message: str) -> None:
+def test_bad_waiting_rules_are_rejected(
+    tmp_path: Path, wait_for: dict[str, list[str]], wrong: str
+) -> None:
     raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
-    raw["journeys"][0]["engine"][part] = value
+    refuse({**raw, "wait_for": wait_for}, tmp_path, f"wait_for: {wrong} is not a step")
+
+
+@pytest.mark.parametrize(
+    ("moves", "message"),
+    [
+        ({"magic": {"unless": "sign_will", "level": "save_enough"}}, "moves: unknown task magic"),
+        ({"sign_will": {"unless": "magic", "level": "save_enough"}}, "moves: unknown task magic"),
+        ({"sign_will": {"unless": "sign_will", "level": "magic"}}, "moves: unknown level magic"),
+        ({"sign_will": {"unless": "sign_will"}}, "level"),
+    ],
+)
+def test_bad_moves_are_rejected(tmp_path: Path, moves: dict[str, dict[str, str]], message: str) -> None:
+    raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
+    refuse({**raw, "moves": moves}, tmp_path, message)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"tasks": ["magic"]}, "know_where_you_stand: unknown task magic"),
+        ({"tasks": []}, "know_where_you_stand: has no tasks"),
+        ({"tasks": ["confirm_income"]}, "confirm_household is on no level"),
+        ({"tasks": ["sign_will"]}, "sign_will is on two levels"),
+        ({"typo": 1}, "typo"),
+    ],
+)
+def test_bad_levels_are_rejected(tmp_path: Path, change: dict[str, object], message: str) -> None:
+    raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
+    raw["levels"][0].update(change)
     refuse(raw, tmp_path, message)
-
-
-@pytest.mark.parametrize("wait_for", [{"magic": []}, {"sign_will": ["magic"]}])
-def test_bad_waiting_rules_are_rejected(tmp_path: Path, wait_for: dict[str, list[str]]) -> None:
-    raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
-    refuse({**raw, "wait_for": wait_for}, tmp_path, "wait_for: magic is not a step")
 
 
 def refuse(raw: dict[str, Any], folder: Path, message: str) -> None:

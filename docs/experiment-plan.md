@@ -1,8 +1,19 @@
 # Experiment plan
 
+> **Written before the ladder.** On December 30, 2026, [the ladder](ladder.md) replaced the six
+> journeys this plan was written to test.
+>
+> - **Still useful:** the checks on the old engine (S2), and what we know from outside studies. In S2, read
+>   "journey" as "level". Its targets don't depend on either one.
+> - **Needs updating first:** J1 and J2, which test the journeys themselves, and the parts of the
+>   comparisons and live tests that use them. The script for S1 and S6 already
+>   measures the ladder.
+> - **No longer here:** the journeys draft, the review and explaining sheets, the three changes test,
+>   and `check_journeys.py`. They are in git, in commit `fa8a91c`.
+
 ## Start here
 
-We want to replace the old engine's knowledge graph with [six journeys](journeys-draft.md), because
+We want to replace the old engine's knowledge graph with six journeys, because
 the graph has too many paths to explain, and most of them don't matter. Three steps come first, and
 they can run at the same time. None of them contacts a customer. **Everything else in this plan can
 wait for the results.**
@@ -11,7 +22,7 @@ wait for the results.**
 |---|---|---|---|
 | **Question** | Do we know enough to tell which journey each customer is on? | What would advisors change about the journeys? | Are customers missing urgent tasks today? |
 | **Who** | The data team | Three advisors who didn't work on the journeys | The data team runs it. An advisor checks which task each card is for |
-| **What they need** | Customer facts from the financial profile and our accounts | [The review sheet](advisor-packet/3-journeys.html). It's drafted | The saved lists from before and after the marketing and compliance filter, and the names of all the cards |
+| **What they need** | Customer facts from the financial profile and our accounts | The review sheet. It's drafted | The saved lists from before and after the marketing and compliance filter, and the names of all the cards |
 | **Steps** | [J1](#j1-can-we-place-real-customers) | [J2](#j2-do-advisors-agree-with-the-journeys) | [Checks 2 and 3 in S2](#s2-check-the-old-engines-cards) |
 
 **What we decide**
@@ -43,7 +54,7 @@ finish fewer.
 | | How it works | Who has seen it |
 |---|---|---|
 | **The old engine** | A knowledge graph finds the tasks a customer is ready for, a filter applies marketing and compliance rules, and a model (XGBoost) ranks what's left by how likely a click is | Self-directed customers, who have finished steps on its cards |
-| **The links** | Our first replacement. Tasks wait for each other through links, and importance ranks the rest. It's still what the code does by default | Nobody |
+| **The links** | Our first replacement. Tasks wait for each other through links, and importance ranks the rest. It has been removed from the code | Nobody |
 | **The journeys** | Six straight lines of steps, chosen by situation. The filter stays, and the click model only picks the wording | Nobody |
 
 No advisor has seen steps from any of them.
@@ -129,17 +140,17 @@ right (J2).
 
 **How:** ask three advisors who didn't work on the journeys to review them directly. There are only six,
 with a few steps each, so they can read all of it. Send each of them
-[the review sheet](advisor-packet/3-journeys.html), separately. It asks what they'd change about:
+the review sheet, separately. It asks what they'd change about:
 
 1. **Which journey comes first** when someone fits two, and whether a situation is missing.
 2. **The steps in each journey,** and whether any of it could leave someone worse off.
-3. **Where to draw the line.** These are the [open questions](journeys-draft.md#questions-to-settle) for
+3. **Where to draw the line.** These are the open questions for
    advisors, such as what interest rate makes a debt expensive. Five made-up customers show what our
    answers do today. One retires in two years, has a 24% credit card, and sees nothing about retirement
    until it's paid.
 
 The code always follows the journeys, and tests cover that, so advisors don't need to check it customer
-by customer. [How to run it](advisor-packet/key.md) has the steps and a table for the results.
+by customer. How to run it has the steps and a table for the results.
 
 **It passes when**
 
@@ -155,7 +166,7 @@ may be no single right order. Have one advisor decide, and write down why.
 **No customer sees a journey before that.**
 
 **Then check that people can explain it.** Being easier to explain is the main reason to switch. Give three
-people who explain cards today [the explaining sheet](advisor-packet/4-explain.html). It has 20 made-up
+people who explain cards today the explaining sheet. It has 20 made-up
 customers, each with their first step and the journey's reason. Can they say in one sentence why the
 customer got it? Wait for the advisor's approval first, because changes to the journeys change this sheet.
 
@@ -400,7 +411,7 @@ approved, and test it with different people.
 
 - [ ] J1, J2, and experiments 1, 2, 7, 8, and 9 met their targets
 - [ ] Advisors approved the journeys, tasks, wording, and rules
-- [ ] The second stage of the [journeys](journeys-draft.md#stages) is built
+- [ ] The second stage of the journeys is built
 - [ ] Compliance approved the test
 - [ ] The journey, task list, and steps shown are being saved for every client. `--history` doesn't
       save journeys yet
@@ -535,7 +546,7 @@ things:
 | It picks what an advisor would, at least as well as the old engine | J2 and S7 | Advisors approve the journeys, and reviewers don't prefer the old engine's cards |
 | Customers don't finish fewer tasks | S11 | We can rule out a drop bigger than the one we agree is fine |
 
-**The [three changes test](three-changes-test.md) no longer decides this.** It times edits to each
+**The three changes test no longer decides this.** It times edits to each
 engine, and the problem is explaining, not editing. Run it only if someone also needs to know how much
 editing time the switch would save.
 
@@ -596,7 +607,7 @@ The first phase covers 31 tasks: saving, retirement, and beneficiaries on accoun
 journeys add one more, health coverage before Medicare, because retiring before 65 depends on it. Life
 events, the rest of health care, insurance, taxes, education, and the rest of estate planning come later,
 with advisors. **So the journeys don't cover everything an advisor would raise,** such as life insurance
-for a parent. [What these six leave out](journeys-draft.md#what-these-six-leave-out) has the list.
+for a parent. What these six leave out has the list.
 
 Run J1, J2, and checks 2 and 3 of S2 first. If J1 and J2 pass, build the second stage, then run S1, the
 rest of S2, and S4 to S7 in that order. S8 to S10 can fit around S4 to S7, but S10 has to
@@ -617,9 +628,8 @@ with at least one `open` task, and which missing facts cause the most `unknown`s
 [README](../README.md#testing-on-real-data) shows how to run it. Tell it which tasks we can
 see finished (`--can-see-finished`), or it can't check the second target.
 
-**It doesn't know about journeys yet,** so read its counts as the most we could hope for. It counts every
-`open` task, but a customer only sees the steps in their own journey, single cards, and close deadlines.
-Update it before relying on the second target.
+**It counts what a customer would see on the ladder,** not every `open` task: close deadlines, the steps
+on their own level, and one from each other level that doesn't have to wait.
 
 **Proposed targets**
 
@@ -856,9 +866,8 @@ customer's first message with each method below.
 **Measure:** how often each method's first message differs from the journeys'. The script
 compares tasks only, because the simpler methods don't ask questions.
 
-**The script has to learn method 6 first.** Today it covers methods 2 to 5 and compares them with the
-links. Then run it twice: once with the advisor's order, and once without. Without it, the checklist
-uses the importance in `tasks.yaml`.
+**The script compares methods 2 to 4 with the ladder,** which replaced method 6. Run it twice: once with
+the advisor's order, and once without. Without it, the checklist uses the ladder's order.
 
 The script can't run the old engine. Run it separately on the same customers and the same
 day's facts, or use the cards from S2. Where the old engine and the journeys pick something different,
@@ -994,7 +1003,7 @@ the old engine?
 **Before it starts**
 
 - [ ] J1, J2, S1, S4, S5, S7, and S10 met their targets
-- [ ] The second stage of the [journeys](journeys-draft.md#stages) is built, including the questions
+- [ ] The second stage of the journeys is built, including the questions
 - [ ] Both methods can pick from the same cards, including adding income and accounts
 - [ ] We chose one method in S6 and S7, and it won't change during the test
 - [ ] Compliance approved the messages **and** how customers are chosen for them

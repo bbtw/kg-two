@@ -30,6 +30,8 @@ FACT_TYPES: dict[str, type] = {
     "other_accounts": dict,  # account -> balance
     "cash_reserve": float,  # cash set aside for emergencies
     "emergency_savings_goal": float,  # in dollars
+    "emergency_savings_kept_apart": bool,  # in an account they don't spend from
+    "emergency_saving_automatic": bool,  # a set amount moves in by itself
     "has_pretax_accounts": bool,  # such as a traditional IRA or 401(k)
     "has_taxable_investments": bool,
     "has_inherited_accounts": bool,  # an inherited IRA or 401(k)
@@ -43,6 +45,9 @@ FACT_TYPES: dict[str, type] = {
     # Debts
     "debts": dict,  # name -> {"balance": amount carried, "rate_pct": yearly rate}
     "behind_on_payments": bool,
+    "looked_for_lower_rate": bool,
+    "debt_payoff_monthly": float,  # paid each month above the minimums, on high-interest debt
+    "debt_payment_automatic": bool,  # that payment goes out by itself
     "has_student_loans": bool,
     "student_loan_plan": str,
     "benefits_check": str,

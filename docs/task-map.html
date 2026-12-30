@@ -44,76 +44,86 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 
 <header>
 <h1>Task map</h1>
-<p>Which tasks have to come before others. Every line comes from what a task says it needs.</p>
-<p>Version 0.19-draft, with 66 tasks and 41 links between steps. See also the <a href="overview.html">overview</a>.</p>
+<p>What each task builds on. Every line comes from what a task says it needs. This isn’t the order customers see: <a href="ladder.md">the ladder</a> sets that.</p>
+<p>Version 0.21-draft, with 74 tasks and 44 links between steps.</p>
 </header>
 
 <section>
 <h2>First phase: saving and retirement</h2>
-<p>Read left to right: an arrow means "finish this first". Point to a task, or tap it, to see everything before and after it.</p>
+<p>Read left to right: an arrow points to a task that builds on the one before it. Point to a task, or tap it, to see everything before and after it.</p>
 <div class="scroll">
-<svg viewBox="0 0 1124 712" width="1124" role="group" aria-label="Map of tasks. The same links are listed as text below.">
-<g class="link" data-from="join_workplace_plan" data-to="maximize_employer_match"><path class="line" d="M180 649 C208 649 208 686 230 686"/><path class="tip" d="M228 681.5 L235 686.0 L228 690.5Z"/></g>
-<g class="link" data-from="set_retirement_goal" data-to="calculate_savings_gap"><path class="line" d="M180 279 C208 279 208 506 230 506"/><path class="tip" d="M228 501.5 L235 506.0 L228 510.5Z"/></g>
-<g class="link" data-from="get_social_security_estimate" data-to="calculate_savings_gap"><path class="line" d="M180 419 C208 419 208 506 230 506"/><path class="tip" d="M228 501.5 L235 506.0 L228 510.5Z"/></g>
-<g class="link" data-from="get_pension_estimate" data-to="calculate_savings_gap"><path class="line" d="M180 479 C208 479 208 506 230 506"/><path class="tip" d="M228 501.5 L235 506.0 L228 510.5Z"/></g>
-<g class="link" data-from="calculate_savings_gap" data-to="raise_retirement_savings"><path class="line" d="M416 506 C444 506 444 305 466 305"/><path class="tip" d="M464 300.6 L471 305.1 L464 309.6Z"/></g>
-<g class="link" data-from="open_retirement_account" data-to="raise_retirement_savings"><path class="line" d="M416 206 C444 206 444 305 466 305"/><path class="tip" d="M464 300.6 L471 305.1 L464 309.6Z"/></g>
-<g class="link" data-from="pay_high_interest_debt" data-to="raise_retirement_savings"><path class="line" d="M416 386 C444 386 444 305 466 305"/><path class="tip" d="M464 300.6 L471 305.1 L464 309.6Z"/></g>
-<g class="link" data-from="build_emergency_savings" data-to="raise_retirement_savings"><path class="line" d="M416 446 C444 446 444 305 466 305"/><path class="tip" d="M464 300.6 L471 305.1 L464 309.6Z"/></g>
-<g class="link" data-from="choose_savings_accounts" data-to="make_ira_contribution"><path class="line" d="M416 26 C444 26 444 245 466 245"/><path class="tip" d="M464 240.6 L471 245.1 L464 249.6Z"/></g>
-<g class="link" data-from="pay_high_interest_debt" data-to="make_ira_contribution"><path class="line" d="M416 386 C444 386 444 245 466 245"/><path class="tip" d="M464 240.6 L471 245.1 L464 249.6Z"/></g>
-<g class="link" data-from="build_emergency_savings" data-to="make_ira_contribution"><path class="line" d="M416 446 C444 446 444 245 466 245"/><path class="tip" d="M464 240.6 L471 245.1 L464 249.6Z"/></g>
-<g class="link" data-from="calculate_savings_gap" data-to="turn_on_automatic_increases"><path class="line" d="M416 506 C444 506 444 425 466 425"/><path class="tip" d="M464 420.6 L471 425.1 L464 429.6Z"/></g>
-<g class="link" data-from="pay_high_interest_debt" data-to="turn_on_automatic_increases"><path class="line" d="M416 386 C444 386 444 425 466 425"/><path class="tip" d="M464 420.6 L471 425.1 L464 429.6Z"/></g>
-<g class="link" data-from="build_emergency_savings" data-to="turn_on_automatic_increases"><path class="line" d="M416 446 C444 446 444 425 466 425"/><path class="tip" d="M464 420.6 L471 425.1 L464 429.6Z"/></g>
-<g class="link" data-from="calculate_savings_gap" data-to="use_catch_up_contributions"><path class="line" d="M416 506 C444 506 444 485 466 485"/><path class="tip" d="M464 480.6 L471 485.1 L464 489.6Z"/></g>
-<g class="link" data-from="pay_high_interest_debt" data-to="use_catch_up_contributions"><path class="line" d="M416 386 C444 386 444 485 466 485"/><path class="tip" d="M464 480.6 L471 485.1 L464 489.6Z"/></g>
-<g class="link" data-from="build_emergency_savings" data-to="use_catch_up_contributions"><path class="line" d="M416 446 C444 446 444 485 466 485"/><path class="tip" d="M464 480.6 L471 485.1 L464 489.6Z"/></g>
-<g class="link" data-from="set_retirement_goal" data-to="choose_investment_mix"><path class="line" d="M180 279 C208 279 208 266 230 266"/><path class="tip" d="M228 261.5 L235 266.0 L228 270.5Z"/></g>
-<g class="link" data-from="choose_investment_mix" data-to="rebalance_investments"><path class="line" d="M416 266 C444 266 444 365 466 365"/><path class="tip" d="M464 360.6 L471 365.1 L464 369.6Z"/></g>
-<g class="link" data-from="get_social_security_estimate" data-to="decide_social_security"><path class="line" d="M180 419 C208 419 208 626 230 626"/><path class="tip" d="M228 621.5 L235 626.0 L228 630.5Z"/></g>
-<g class="link" data-from="get_pension_estimate" data-to="decide_social_security"><path class="line" d="M180 479 C208 479 208 626 230 626"/><path class="tip" d="M228 621.5 L235 626.0 L228 630.5Z"/></g>
-<g class="link" data-from="set_retirement_goal" data-to="choose_pension_payout"><path class="line" d="M180 279 C208 279 208 326 230 326"/><path class="tip" d="M228 321.5 L235 326.0 L228 330.5Z"/></g>
-<g class="link" data-from="get_social_security_estimate" data-to="choose_pension_payout"><path class="line" d="M180 419 C208 419 208 326 230 326"/><path class="tip" d="M228 321.5 L235 326.0 L228 330.5Z"/></g>
-<g class="link" data-from="get_pension_estimate" data-to="choose_pension_payout"><path class="line" d="M180 479 C208 479 208 326 230 326"/><path class="tip" d="M228 321.5 L235 326.0 L228 330.5Z"/></g>
-<g class="link" data-from="set_retirement_goal" data-to="test_retirement_budget"><path class="line" d="M180 279 C208 279 208 86 230 86"/><path class="tip" d="M228 81.5 L235 86.0 L228 90.5Z"/></g>
-<g class="link" data-from="set_retirement_goal" data-to="calculate_income_gap"><path class="line" d="M180 279 C208 279 208 566 236 566 H416 C444 566 444 545 466 545"/><path class="tip" d="M464 540.6 L471 545.1 L464 549.6Z"/></g>
-<g class="link" data-from="decide_social_security" data-to="calculate_income_gap"><path class="line" d="M416 626 C444 626 444 545 466 545"/><path class="tip" d="M464 540.6 L471 545.1 L464 549.6Z"/></g>
-<g class="link" data-from="calculate_income_gap" data-to="set_withdrawal_plan"><path class="line" d="M652 545 C680 545 680 493 702 493"/><path class="tip" d="M700 488.1 L707 492.6 L700 497.1Z"/></g>
-<g class="link" data-from="set_withdrawal_plan" data-to="check_money_lasts"><path class="line" d="M888 493 C916 493 916 493 938 493"/><path class="tip" d="M936 488.1 L943 492.6 L936 497.1Z"/></g>
-<g class="link" data-from="calculate_income_gap" data-to="set_cash_reserve_and_mix"><path class="line" d="M652 545 C680 545 680 553 702 553"/><path class="tip" d="M700 548.1 L707 552.6 L700 557.1Z"/></g>
-<g class="link" data-from="set_retirement_goal" data-to="plan_for_surviving_partner"><path class="line" d="M180 279 C208 279 208 146 230 146"/><path class="tip" d="M228 141.5 L235 146.0 L228 150.5Z"/></g>
-<g class="task" data-id="test_retirement_budget" tabindex="0"><rect x="237" y="62.0" width="178" height="48" rx="7"/><text><tspan x="248" y="82.5">Test the retirement</tspan><tspan x="248" y="99.5">budget</tspan></text></g>
-<g class="task" data-id="plan_for_surviving_partner" tabindex="0"><rect x="237" y="122.0" width="178" height="48" rx="7"/><text><tspan x="248" y="142.5">Plan for the surviving</tspan><tspan x="248" y="159.5">partner</tspan></text></g>
-<g class="task" data-id="choose_pension_payout" tabindex="0"><rect x="237" y="302.0" width="178" height="48" rx="7"/><text><tspan x="248" y="322.5">Choose a pension</tspan><tspan x="248" y="339.5">payout</tspan></text></g>
-<g class="task" data-id="maximize_employer_match" tabindex="0"><rect x="237" y="662.0" width="178" height="48" rx="7"/><text><tspan x="248" y="682.5">Get the full employer</tspan><tspan x="248" y="699.5">match</tspan></text></g>
-<g class="task" data-id="make_ira_contribution" tabindex="0"><rect x="473" y="221.1" width="178" height="48" rx="7"/><text><tspan x="484" y="241.6">Make this year&#x27;s IRA</tspan><tspan x="484" y="258.6">contribution</tspan></text></g>
-<g class="task" data-id="rebalance_investments" tabindex="0"><rect x="473" y="341.1" width="178" height="48" rx="7"/><text><tspan x="484" y="361.6">Bring investments back</tspan><tspan x="484" y="378.6">to your mix</tspan></text></g>
-<g class="task" data-id="raise_retirement_savings" tabindex="0"><rect x="473" y="281.1" width="178" height="48" rx="7"/><text><tspan x="484" y="301.6">Raise retirement</tspan><tspan x="484" y="318.6">savings</tspan></text></g>
-<g class="task" data-id="turn_on_automatic_increases" tabindex="0"><rect x="473" y="401.1" width="178" height="48" rx="7"/><text><tspan x="484" y="421.6">Turn on automatic</tspan><tspan x="484" y="438.6">yearly increases</tspan></text></g>
-<g class="task" data-id="use_catch_up_contributions" tabindex="0"><rect x="473" y="461.1" width="178" height="48" rx="7"/><text><tspan x="484" y="481.6">Use catch-up</tspan><tspan x="484" y="498.6">contributions</tspan></text></g>
-<g class="task" data-id="set_cash_reserve_and_mix" tabindex="0"><rect x="709" y="528.6" width="178" height="48" rx="7"/><text><tspan x="720" y="549.1">Set cash reserve and</tspan><tspan x="720" y="566.1">investment mix</tspan></text></g>
-<g class="task" data-id="check_money_lasts" tabindex="0"><rect x="945" y="468.6" width="178" height="48" rx="7"/><text><tspan x="956" y="489.1">Check the money will</tspan><tspan x="956" y="506.1">last</tspan></text></g>
-<g class="task" data-id="set_withdrawal_plan" tabindex="0"><rect x="709" y="468.6" width="178" height="48" rx="7"/><text><tspan x="720" y="497.6">Set withdrawal plan</tspan></text></g>
-<g class="task sum" data-id="calculate_income_gap" tabindex="0"><rect x="473" y="521.1" width="178" height="48" rx="7"/><text><tspan x="484" y="550.1">Calculate income gap</tspan></text></g>
-<g class="task" data-id="decide_social_security" tabindex="0"><rect x="237" y="602.0" width="178" height="48" rx="7"/><text><tspan x="248" y="622.5">Decide when to claim</tspan><tspan x="248" y="639.5">Social Security</tspan></text></g>
-<g class="task sum" data-id="calculate_savings_gap" tabindex="0"><rect x="237" y="482.0" width="178" height="48" rx="7"/><text><tspan x="248" y="511.0">Calculate savings gap</tspan></text></g>
-<g class="task" data-id="choose_investment_mix" tabindex="0"><rect x="237" y="242.0" width="178" height="48" rx="7"/><text><tspan x="248" y="262.5">Choose an investment</tspan><tspan x="248" y="279.5">mix</tspan></text></g>
-<g class="task" data-id="build_emergency_savings" tabindex="0"><rect x="237" y="422.0" width="178" height="48" rx="7"/><text><tspan x="248" y="451.0">Save for emergencies</tspan></text></g>
-<g class="task" data-id="pay_high_interest_debt" tabindex="0"><rect x="237" y="362.0" width="178" height="48" rx="7"/><text><tspan x="248" y="382.5">Pay off high-interest</tspan><tspan x="248" y="399.5">debt</tspan></text></g>
-<g class="task" data-id="choose_savings_accounts" tabindex="0"><rect x="237" y="2.0" width="178" height="48" rx="7"/><text><tspan x="248" y="22.5">Choose which accounts</tspan><tspan x="248" y="39.5">to save in</tspan></text></g>
-<g class="task" data-id="open_retirement_account" tabindex="0"><rect x="237" y="182.0" width="178" height="48" rx="7"/><text><tspan x="248" y="202.5">Open a retirement</tspan><tspan x="248" y="219.5">account</tspan></text></g>
-<g class="task" data-id="join_workplace_plan" tabindex="0"><rect x="1" y="624.5" width="178" height="48" rx="7"/><text><tspan x="12" y="645.0">Join your employer&#x27;s</tspan><tspan x="12" y="662.0">plan</tspan></text></g>
-<g class="task" data-id="get_pension_estimate" tabindex="0"><rect x="1" y="454.5" width="178" height="48" rx="7"/><text><tspan x="12" y="475.0">Get your pension</tspan><tspan x="12" y="492.0">estimate</tspan></text></g>
-<g class="task" data-id="get_social_security_estimate" tabindex="0"><rect x="1" y="394.5" width="178" height="48" rx="7"/><text><tspan x="12" y="415.0">Get your Social</tspan><tspan x="12" y="432.0">Security estimate</tspan></text></g>
-<g class="task" data-id="set_retirement_goal" tabindex="0"><rect x="1" y="254.5" width="178" height="48" rx="7"/><text><tspan x="12" y="283.5">Set retirement goal</tspan></text></g>
+<svg viewBox="0 0 1124 833" width="1124" role="group" aria-label="Map of tasks. The same links are listed as text below.">
+<g class="link" data-from="set_debt_payoff_amount" data-to="automate_debt_payment"><path class="line" d="M180 807 C208 807 208 807 230 807"/><path class="tip" d="M228 802.0 L235 806.5 L228 811.0Z"/></g>
+<g class="link" data-from="set_emergency_savings_goal" data-to="automate_emergency_savings"><path class="line" d="M180 747 C208 747 208 746 230 746"/><path class="tip" d="M228 741.5 L235 746.0 L228 750.5Z"/></g>
+<g class="link" data-from="choose_emergency_savings_account" data-to="automate_emergency_savings"><path class="line" d="M180 687 C208 687 208 746 230 746"/><path class="tip" d="M228 741.5 L235 746.0 L228 750.5Z"/></g>
+<g class="link" data-from="join_workplace_plan" data-to="maximize_employer_match"><path class="line" d="M180 486 C208 486 208 506 230 506"/><path class="tip" d="M228 501.5 L235 506.0 L228 510.5Z"/></g>
+<g class="link" data-from="set_retirement_goal" data-to="calculate_savings_gap"><path class="line" d="M180 176 C208 176 208 446 230 446"/><path class="tip" d="M228 441.5 L235 446.0 L228 450.5Z"/></g>
+<g class="link" data-from="get_social_security_estimate" data-to="calculate_savings_gap"><path class="line" d="M180 296 C208 296 208 446 230 446"/><path class="tip" d="M228 441.5 L235 446.0 L228 450.5Z"/></g>
+<g class="link" data-from="get_pension_estimate" data-to="calculate_savings_gap"><path class="line" d="M180 356 C208 356 208 446 230 446"/><path class="tip" d="M228 441.5 L235 446.0 L228 450.5Z"/></g>
+<g class="link" data-from="calculate_savings_gap" data-to="raise_retirement_savings"><path class="line" d="M416 446 C444 446 444 550 466 550"/><path class="tip" d="M464 545.2 L471 549.8 L464 554.2Z"/></g>
+<g class="link" data-from="open_retirement_account" data-to="raise_retirement_savings"><path class="line" d="M416 566 C444 566 444 550 466 550"/><path class="tip" d="M464 545.2 L471 549.8 L464 554.2Z"/></g>
+<g class="link" data-from="pay_high_interest_debt" data-to="raise_retirement_savings"><path class="line" d="M416 626 C444 626 444 550 466 550"/><path class="tip" d="M464 545.2 L471 549.8 L464 554.2Z"/></g>
+<g class="link" data-from="build_emergency_savings" data-to="raise_retirement_savings"><path class="line" d="M416 686 C444 686 444 550 466 550"/><path class="tip" d="M464 545.2 L471 549.8 L464 554.2Z"/></g>
+<g class="link" data-from="choose_savings_accounts" data-to="make_ira_contribution"><path class="line" d="M416 386 C444 386 444 490 466 490"/><path class="tip" d="M464 485.2 L471 489.8 L464 494.2Z"/></g>
+<g class="link" data-from="pay_high_interest_debt" data-to="make_ira_contribution"><path class="line" d="M416 626 C444 626 444 490 466 490"/><path class="tip" d="M464 485.2 L471 489.8 L464 494.2Z"/></g>
+<g class="link" data-from="build_emergency_savings" data-to="make_ira_contribution"><path class="line" d="M416 686 C444 686 444 490 466 490"/><path class="tip" d="M464 485.2 L471 489.8 L464 494.2Z"/></g>
+<g class="link" data-from="calculate_savings_gap" data-to="turn_on_automatic_increases"><path class="line" d="M416 446 C444 446 444 610 466 610"/><path class="tip" d="M464 605.2 L471 609.8 L464 614.2Z"/></g>
+<g class="link" data-from="pay_high_interest_debt" data-to="turn_on_automatic_increases"><path class="line" d="M416 626 C444 626 444 610 466 610"/><path class="tip" d="M464 605.2 L471 609.8 L464 614.2Z"/></g>
+<g class="link" data-from="build_emergency_savings" data-to="turn_on_automatic_increases"><path class="line" d="M416 686 C444 686 444 610 466 610"/><path class="tip" d="M464 605.2 L471 609.8 L464 614.2Z"/></g>
+<g class="link" data-from="calculate_savings_gap" data-to="use_catch_up_contributions"><path class="line" d="M416 446 C444 446 444 670 466 670"/><path class="tip" d="M464 665.2 L471 669.8 L464 674.2Z"/></g>
+<g class="link" data-from="pay_high_interest_debt" data-to="use_catch_up_contributions"><path class="line" d="M416 626 C444 626 444 670 466 670"/><path class="tip" d="M464 665.2 L471 669.8 L464 674.2Z"/></g>
+<g class="link" data-from="build_emergency_savings" data-to="use_catch_up_contributions"><path class="line" d="M416 686 C444 686 444 670 466 670"/><path class="tip" d="M464 665.2 L471 669.8 L464 674.2Z"/></g>
+<g class="link" data-from="set_retirement_goal" data-to="choose_investment_mix"><path class="line" d="M180 176 C208 176 208 146 230 146"/><path class="tip" d="M228 141.5 L235 146.0 L228 150.5Z"/></g>
+<g class="link" data-from="choose_investment_mix" data-to="rebalance_investments"><path class="line" d="M416 146 C444 146 444 146 466 146"/><path class="tip" d="M464 141.5 L471 146.0 L464 150.5Z"/></g>
+<g class="link" data-from="get_social_security_estimate" data-to="decide_social_security"><path class="line" d="M180 296 C208 296 208 326 230 326"/><path class="tip" d="M228 321.5 L235 326.0 L228 330.5Z"/></g>
+<g class="link" data-from="get_pension_estimate" data-to="decide_social_security"><path class="line" d="M180 356 C208 356 208 326 230 326"/><path class="tip" d="M228 321.5 L235 326.0 L228 330.5Z"/></g>
+<g class="link" data-from="set_retirement_goal" data-to="choose_pension_payout"><path class="line" d="M180 176 C208 176 208 266 230 266"/><path class="tip" d="M228 261.5 L235 266.0 L228 270.5Z"/></g>
+<g class="link" data-from="get_social_security_estimate" data-to="choose_pension_payout"><path class="line" d="M180 296 C208 296 208 266 230 266"/><path class="tip" d="M228 261.5 L235 266.0 L228 270.5Z"/></g>
+<g class="link" data-from="get_pension_estimate" data-to="choose_pension_payout"><path class="line" d="M180 356 C208 356 208 266 230 266"/><path class="tip" d="M228 261.5 L235 266.0 L228 270.5Z"/></g>
+<g class="link" data-from="set_retirement_goal" data-to="test_retirement_budget"><path class="line" d="M180 176 C208 176 208 26 230 26"/><path class="tip" d="M228 21.5 L235 26.0 L228 30.5Z"/></g>
+<g class="link" data-from="set_retirement_goal" data-to="calculate_income_gap"><path class="line" d="M180 176 C208 176 208 206 236 206 H416 C444 206 444 230 466 230"/><path class="tip" d="M464 225.3 L471 229.8 L464 234.3Z"/></g>
+<g class="link" data-from="decide_social_security" data-to="calculate_income_gap"><path class="line" d="M416 326 C444 326 444 230 466 230"/><path class="tip" d="M464 225.3 L471 229.8 L464 234.3Z"/></g>
+<g class="link" data-from="calculate_income_gap" data-to="set_withdrawal_plan"><path class="line" d="M652 230 C680 230 680 183 702 183"/><path class="tip" d="M700 178.8 L707 183.3 L700 187.8Z"/></g>
+<g class="link" data-from="set_withdrawal_plan" data-to="check_money_lasts"><path class="line" d="M888 183 C916 183 916 183 938 183"/><path class="tip" d="M936 178.8 L943 183.3 L936 187.8Z"/></g>
+<g class="link" data-from="calculate_income_gap" data-to="set_cash_reserve_and_mix"><path class="line" d="M652 230 C680 230 680 243 702 243"/><path class="tip" d="M700 238.8 L707 243.3 L700 247.8Z"/></g>
+<g class="link" data-from="set_retirement_goal" data-to="plan_for_surviving_partner"><path class="line" d="M180 176 C208 176 208 86 230 86"/><path class="tip" d="M228 81.5 L235 86.0 L228 90.5Z"/></g>
+<g class="task" data-id="test_retirement_budget" tabindex="0"><rect x="237" y="2.0" width="178" height="48" rx="7"/><text><tspan x="248" y="22.5">Test the retirement</tspan><tspan x="248" y="39.5">budget</tspan></text></g>
+<g class="task" data-id="plan_for_surviving_partner" tabindex="0"><rect x="237" y="62.0" width="178" height="48" rx="7"/><text><tspan x="248" y="82.5">Plan for the surviving</tspan><tspan x="248" y="99.5">partner</tspan></text></g>
+<g class="task" data-id="choose_pension_payout" tabindex="0"><rect x="237" y="242.0" width="178" height="48" rx="7"/><text><tspan x="248" y="262.5">Choose a pension</tspan><tspan x="248" y="279.5">payout</tspan></text></g>
+<g class="task" data-id="maximize_employer_match" tabindex="0"><rect x="237" y="482.0" width="178" height="48" rx="7"/><text><tspan x="248" y="502.5">Get the full employer</tspan><tspan x="248" y="519.5">match</tspan></text></g>
+<g class="task" data-id="automate_debt_payment" tabindex="0"><rect x="237" y="782.5" width="178" height="48" rx="7"/><text><tspan x="248" y="803.0">Make debt payments</tspan><tspan x="248" y="820.0">automatic</tspan></text></g>
+<g class="task" data-id="automate_emergency_savings" tabindex="0"><rect x="237" y="722.0" width="178" height="48" rx="7"/><text><tspan x="248" y="742.5">Make emergency saving</tspan><tspan x="248" y="759.5">automatic</tspan></text></g>
+<g class="task" data-id="make_ira_contribution" tabindex="0"><rect x="473" y="465.8" width="178" height="48" rx="7"/><text><tspan x="484" y="486.2">Make this year&#x27;s IRA</tspan><tspan x="484" y="503.2">contribution</tspan></text></g>
+<g class="task" data-id="rebalance_investments" tabindex="0"><rect x="473" y="122.0" width="178" height="48" rx="7"/><text><tspan x="484" y="142.5">Bring investments back</tspan><tspan x="484" y="159.5">to your mix</tspan></text></g>
+<g class="task" data-id="raise_retirement_savings" tabindex="0"><rect x="473" y="525.8" width="178" height="48" rx="7"/><text><tspan x="484" y="546.2">Raise retirement</tspan><tspan x="484" y="563.2">savings</tspan></text></g>
+<g class="task" data-id="turn_on_automatic_increases" tabindex="0"><rect x="473" y="585.8" width="178" height="48" rx="7"/><text><tspan x="484" y="606.2">Turn on automatic</tspan><tspan x="484" y="623.2">yearly increases</tspan></text></g>
+<g class="task" data-id="use_catch_up_contributions" tabindex="0"><rect x="473" y="645.8" width="178" height="48" rx="7"/><text><tspan x="484" y="666.2">Use catch-up</tspan><tspan x="484" y="683.2">contributions</tspan></text></g>
+<g class="task" data-id="set_cash_reserve_and_mix" tabindex="0"><rect x="709" y="219.3" width="178" height="48" rx="7"/><text><tspan x="720" y="239.8">Set cash reserve and</tspan><tspan x="720" y="256.8">investment mix</tspan></text></g>
+<g class="task" data-id="check_money_lasts" tabindex="0"><rect x="945" y="159.3" width="178" height="48" rx="7"/><text><tspan x="956" y="179.8">Check the money will</tspan><tspan x="956" y="196.8">last</tspan></text></g>
+<g class="task" data-id="set_withdrawal_plan" tabindex="0"><rect x="709" y="159.3" width="178" height="48" rx="7"/><text><tspan x="720" y="188.3">Set withdrawal plan</tspan></text></g>
+<g class="task sum" data-id="calculate_income_gap" tabindex="0"><rect x="473" y="205.8" width="178" height="48" rx="7"/><text><tspan x="484" y="234.8">Calculate income gap</tspan></text></g>
+<g class="task" data-id="decide_social_security" tabindex="0"><rect x="237" y="302.0" width="178" height="48" rx="7"/><text><tspan x="248" y="322.5">Decide when to claim</tspan><tspan x="248" y="339.5">Social Security</tspan></text></g>
+<g class="task sum" data-id="calculate_savings_gap" tabindex="0"><rect x="237" y="422.0" width="178" height="48" rx="7"/><text><tspan x="248" y="451.0">Calculate savings gap</tspan></text></g>
+<g class="task" data-id="choose_investment_mix" tabindex="0"><rect x="237" y="122.0" width="178" height="48" rx="7"/><text><tspan x="248" y="142.5">Choose an investment</tspan><tspan x="248" y="159.5">mix</tspan></text></g>
+<g class="task" data-id="build_emergency_savings" tabindex="0"><rect x="237" y="662.0" width="178" height="48" rx="7"/><text><tspan x="248" y="691.0">Save for emergencies</tspan></text></g>
+<g class="task" data-id="set_emergency_savings_goal" tabindex="0"><rect x="1" y="722.5" width="178" height="48" rx="7"/><text><tspan x="12" y="743.0">Set an emergency</tspan><tspan x="12" y="760.0">savings goal</tspan></text></g>
+<g class="task" data-id="pay_high_interest_debt" tabindex="0"><rect x="237" y="602.0" width="178" height="48" rx="7"/><text><tspan x="248" y="622.5">Pay off high-interest</tspan><tspan x="248" y="639.5">debt</tspan></text></g>
+<g class="task" data-id="set_debt_payoff_amount" tabindex="0"><rect x="1" y="782.5" width="178" height="48" rx="7"/><text><tspan x="12" y="803.0">Set a monthly debt</tspan><tspan x="12" y="820.0">payment</tspan></text></g>
+<g class="task" data-id="choose_savings_accounts" tabindex="0"><rect x="237" y="362.0" width="178" height="48" rx="7"/><text><tspan x="248" y="382.5">Choose which accounts</tspan><tspan x="248" y="399.5">to save in</tspan></text></g>
+<g class="task" data-id="open_retirement_account" tabindex="0"><rect x="237" y="542.0" width="178" height="48" rx="7"/><text><tspan x="248" y="562.5">Open a retirement</tspan><tspan x="248" y="579.5">account</tspan></text></g>
+<g class="task" data-id="join_workplace_plan" tabindex="0"><rect x="1" y="462.4" width="178" height="48" rx="7"/><text><tspan x="12" y="482.9">Join your employer&#x27;s</tspan><tspan x="12" y="499.9">plan</tspan></text></g>
+<g class="task" data-id="choose_emergency_savings_account" tabindex="0"><rect x="1" y="662.5" width="178" height="48" rx="7"/><text><tspan x="12" y="683.0">Pick an account for</tspan><tspan x="12" y="700.0">emergency savings</tspan></text></g>
+<g class="task" data-id="get_pension_estimate" tabindex="0"><rect x="1" y="332.4" width="178" height="48" rx="7"/><text><tspan x="12" y="352.9">Get your pension</tspan><tspan x="12" y="369.9">estimate</tspan></text></g>
+<g class="task" data-id="get_social_security_estimate" tabindex="0"><rect x="1" y="272.4" width="178" height="48" rx="7"/><text><tspan x="12" y="292.9">Get your Social</tspan><tspan x="12" y="309.9">Security estimate</tspan></text></g>
+<g class="task" data-id="set_retirement_goal" tabindex="0"><rect x="1" y="152.4" width="178" height="48" rx="7"/><text><tspan x="12" y="181.4">Set retirement goal</tspan></text></g>
 </svg>
 </div>
 <p><span class="key"></span> A number we work out, not a step for the customer.</p>
-<p>A customer only sees the tasks that apply to them. A task they've finished, or that isn't for them, holds nothing back.</p>
+<p>A customer only sees the tasks that apply to them.</p>
 <details><summary>The same links as a list</summary>
 <div class="table"><table><tr><th>Task</th><th>Finish first</th></tr>
+<tr><td>Make debt payments automatic</td><td>Set a monthly debt payment</td></tr>
+<tr><td>Make emergency saving automatic</td><td>Set an emergency savings goal; Pick an account for emergency savings</td></tr>
 <tr><td>Get the full employer match</td><td>Join your employer&#x27;s plan</td></tr>
 <tr><td>Calculate savings gap</td><td>Set retirement goal; Get your Social Security estimate; Get your pension estimate</td></tr>
 <tr><td>Raise retirement savings</td><td>Calculate savings gap; Open a retirement account; Pay off high-interest debt; Save for emergencies</td></tr>
@@ -134,10 +144,10 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 </section>
 
 <section class="tint">
-<h2>First phase: tasks that wait for nothing</h2>
-<p>No other step has to come first, so only their importance and deadlines decide when they show.</p>
+<h2>First phase: tasks that don't build on another step</h2>
+<p>They may still need a fact, such as income.</p>
 <div class="groups">
-<div><h3>Financial foundation</h3><ul><li>Catch up on missed payments</li><li>Keep spending within take-home pay</li><li>Check for benefits and tax credits</li><li>Choose a student loan plan</li></ul></div>
+<div><h3>Financial foundation</h3><ul><li>Catch up on missed payments</li><li>Keep spending within take-home pay</li><li>Save a small cushion</li><li>Look for a lower rate</li><li>Save one month of essentials</li><li>Check for benefits and tax credits</li><li>Choose a student loan plan</li></ul></div>
 <div><h3>Retirement savings strategy</h3><ul><li>Choose pre-tax or Roth</li><li>Decide on old employer plans</li></ul></div>
 <div><h3>Estate</h3><ul><li>Confirm beneficiaries</li></ul></div>
 <div><h3>Living in retirement</h3><ul><li>Take your first required withdrawal</li><li>Take this year&#x27;s required withdrawal</li></ul></div>
@@ -146,7 +156,7 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 
 <section>
 <h2>Later, with advisors</h2>
-<p>Few of these wait for another step:</p>
+<p>Few of these build on another step:</p>
 <div class="table"><table><tr><th>Task</th><th>Finish first</th></tr>
 <tr><td>Close life insurance gap</td><td>Calculate life insurance need</td></tr>
 <tr><td>Review will and estate documents</td><td>Sign a will</td></tr>
@@ -167,8 +177,8 @@ details { margin-top: 18px; } summary { font-weight: 600; color: var(--blue); cu
 
 <section class="tint">
 <h2>What isn't drawn</h2>
-<p>The 6 tasks that only collect facts, such as income and debts. Nearly every task needs at least one of them, so drawing them would hide everything else. Advised clients are asked for those facts first. Self-directed customers never wait for them.</p>
-<p>On the picture, a direct line is left out when a longer path already shows the same order. The list has every link.</p>
+<p>The 6 tasks that only collect facts, such as income and debts. Nearly every task needs at least one of them, so drawing them would hide everything else. Nobody has to wait for them.</p>
+<p>On the picture, a direct line is left out when a longer path already shows the same link. The list has every link.</p>
 </section>
 
 <script>

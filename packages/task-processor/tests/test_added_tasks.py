@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 from processor_helpers import TABLE, make_facts, row
-from task_processor.processor import process
+from task_processor.processor import Channel, process
 
 WORKER = {"retired": False, "has_earned_income": True}
 
@@ -78,3 +78,58 @@ def test_medicare_review_is_not_raised_with_younger_clients(
     facts: dict[str, Any], applies: bool | None
 ) -> None:
     assert row(make_facts(**facts), "review_medicare_plan").applies is applies
+
+
+# --- Small steps toward a bigger task ---
+
+CARD = {"Card": {"balance": 5_000, "rate_pct": 24}}
+
+
+@pytest.mark.parametrize(
+    ("facts", "applies"),
+    [
+        ({"debts": CARD}, True),
+        ({"debts": {"Card": {"balance": 0, "rate_pct": 24}}}, False),  # paid off
+        ({"debts": {"Mortgage": {"balance": 5_000, "rate_pct": 6}}}, False),
+        ({}, None),
+    ],
+)
+def test_a_small_step_is_for_them_while_the_bigger_task_is_open(
+    facts: dict[str, Any], applies: bool | None
+) -> None:
+    for step in ("look_for_lower_rate", "set_debt_payoff_amount", "automate_debt_payment"):
+        found = row(make_facts(**facts), step)
+        assert (found.applies, found.completed) == (applies, None)
+
+
+def test_a_couples_savings_steps_are_unknown_until_an_advisor_confirms() -> None:
+    short = {"cash_reserve": 100, "essential_spending": 36_000}
+    assert row(make_facts(has_partner=False, **short), "save_one_month").applies is True
+    couple = make_facts(has_partner=True, **short)
+    assert row(couple, "save_one_month").applies is None
+    # It rests on one person's facts for self-directed customers too.
+    rows = process(TABLE, couple, "c1", Channel.SELF_DIRECTED).rows
+    assert next(item for item in rows if item.task == "save_one_month").applies is None
+
+
+@pytest.mark.parametrize(
+    ("task_id", "facts", "completed"),
+    [
+        ("look_for_lower_rate", {"looked_for_lower_rate": True}, True),
+        ("look_for_lower_rate", {"looked_for_lower_rate": False}, False),
+        ("set_debt_payoff_amount", {"debt_payoff_monthly": 200}, True),
+        ("set_debt_payoff_amount", {"debt_payoff_monthly": 0}, False),
+        ("automate_debt_payment", {"debt_payment_automatic": True}, True),
+        ("set_emergency_savings_goal", {"emergency_savings_goal": 9_000}, True),
+        ("set_emergency_savings_goal", {}, None),
+        ("choose_emergency_savings_account", {"emergency_savings_kept_apart": True}, True),
+        ("automate_emergency_savings", {"emergency_saving_automatic": False}, False),
+        ("save_one_month", {"cash_reserve": 3_000}, True),
+        ("save_one_month", {"cash_reserve": 2_999}, False),
+        ("save_one_month", {"cash_reserve": 100, "essential_spending": None}, None),
+    ],
+)
+def test_when_a_small_step_is_done(task_id: str, facts: dict[str, Any], completed: bool | None) -> None:
+    person = {"has_partner": False, "debts": CARD, "cash_reserve": 100, "essential_spending": 36_000, **facts}
+    known = {name: value for name, value in person.items() if value is not None}
+    assert row(make_facts(**known), task_id).completed is completed

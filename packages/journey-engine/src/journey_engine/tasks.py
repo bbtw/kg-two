@@ -1,4 +1,4 @@
-"""The engine's part of the task table: what each task needs, how it ranks, what to say."""
+"""The engine's part of the task table: the levels, what each task needs, and what to say."""
 
 from dataclasses import dataclass, field
 from datetime import date
@@ -33,7 +33,7 @@ class Task:
     id: str
     name: str
     area: str
-    importance: Importance
+    importance: Importance  # for counting who can be in the live test. The ladder ignores it
     action: str  # shown when the task is not completed
     ask: str  # shown when we don't know; the same as action unless given
     why: str
@@ -42,6 +42,8 @@ class Task:
     gives: str | None = None  # what other tasks can need
     calculates: str | None = None  # a number worked out for the client, not a step
     self_directed_ask: bool = False  # an intake task self-directed customers can be asked too
+    needs_money: bool = False  # takes spare money, so it waits for its level
+    toward: str | None = None  # the bigger task it is a small step toward
 
 
 @dataclass(frozen=True)
@@ -59,13 +61,22 @@ class Topic:
 
 
 @dataclass(frozen=True)
-class Journey:
-    """A short, straight line of steps for customers in the same situation."""
+class Level:
+    """One rung of the ladder: a small journey of its own."""
 
     id: str
     name: str
-    why: str  # one sentence that explains the order
-    steps: tuple[str, ...]  # task ids, in order
+    why: str  # one sentence on why it comes here
+    tasks: tuple[str, ...]  # task ids, in order
+    jumps_line: bool = False  # its open tasks don't wait for earlier levels
+
+
+@dataclass(frozen=True)
+class Move:
+    """Where a step goes when the one it leads to isn't for the client."""
+
+    unless: str  # the task it leads to
+    level: str  # goes first on this level instead
 
 
 @dataclass(frozen=True)
@@ -75,7 +86,8 @@ class TaskTable:
     tasks: tuple[Task, ...]
     self_directed_phase: int = 1
     topics: dict[str, Topic] = field(default_factory=dict)
-    journeys: tuple[Journey, ...] = ()
+    levels: tuple[Level, ...] = ()  # the first comes first
+    moves: dict[str, Move] = field(default_factory=dict)  # by task
     wait_for: dict[str, tuple[str, ...]] = field(default_factory=dict)  # task -> what to finish first
 
     @cached_property
@@ -95,6 +107,10 @@ class TaskError(ValueError):
     """The task table is incomplete or refers to something that doesn't exist."""
 
 
+class TopicError(ValueError):
+    """The customer picked a topic that isn't in the task table."""
+
+
 def load_tasks(path: Path) -> TaskTable:
     """Load and validate the engine's part of the task table."""
     raw: dict[str, Any] = yaml.safe_load(path.read_text())
@@ -105,7 +121,8 @@ def load_tasks(path: Path) -> TaskTable:
             tasks=tuple(_parse(task) for task in raw["tasks"]),
             self_directed_phase=raw["self_directed_phase"],
             topics={name: _parse_topic(**topic) for name, topic in raw["topics"].items()},
-            journeys=tuple(_parse_journey(journey) for journey in raw["journeys"]),
+            levels=tuple(Level(**{**level, "tasks": tuple(level["tasks"])}) for level in raw["levels"]),
+            moves={task: Move(**move) for task, move in raw["moves"].items()},
             wait_for={task: tuple(first) for task, first in raw["wait_for"].items()},
         )
     except (KeyError, TypeError) as error:
@@ -135,18 +152,25 @@ def _parse_topic(name: str, **lists: list[str]) -> Topic:
     return Topic(name, **{field_name: tuple(items) for field_name, items in lists.items()})
 
 
-def _parse_journey(raw: dict[str, Any]) -> Journey:
-    own = raw["engine"]
-    return Journey(**{"id": raw["id"], **own, "steps": tuple(own["steps"])})
-
-
-def _journey_problems(table: TaskTable) -> list[str]:
+def _wait_for_problems(table: TaskTable) -> list[str]:
     steps = {
         task.id for task in table.tasks if not task.calculates and not table.areas[task.area].intake
     }
-    named = [(journey.id, task) for journey in table.journeys for task in journey.steps]
-    named += [("wait_for", task) for first in table.wait_for.items() for task in (first[0], *first[1])]
-    return [f"{where}: {task} is not a step" for where, task in named if task not in steps]
+    named = [task for first in table.wait_for.items() for task in (first[0], *first[1])]
+    return [f"wait_for: {task} is not a step" for task in named if task not in steps]
+
+
+def _level_problems(table: TaskTable) -> list[str]:
+    placed = [task for level in table.levels for task in level.tasks]
+    ids = {task.id for task in table.tasks}
+    problems = [f"{level.id}: unknown task {t}" for level in table.levels for t in level.tasks if t not in ids]
+    problems += [f"{level.id}: has no tasks" for level in table.levels if not level.tasks]
+    problems += [f"{task} is on no level" for task in sorted(ids - set(placed))]
+    names = {level.id for level in table.levels}
+    moves = table.moves.items()
+    problems += [f"moves: unknown task {t}" for task, move in moves for t in (task, move.unless) if t not in ids]
+    problems += [f"moves: unknown level {move.level}" for _, move in moves if move.level not in names]
+    return problems + [f"{t} is on two levels" for t in sorted({t for t in placed if placed.count(t) > 1})]
 
 
 def _topic_problems(table: TaskTable) -> list[str]:
@@ -181,9 +205,12 @@ def _problems(table: TaskTable) -> list[str]:
         elif task.self_directed_ask and not (table.areas[task.area].intake and task.gives):
             problems.append(f"{task.id}: self_directed_ask is only for intake tasks that give a result")
         problems += [f"{task.id}: nothing gives {need}" for need in task.needs if need not in results]
+        if task.toward is not None and task.toward not in ids:
+            problems.append(f"{task.id}: unknown task {task.toward}")
     problems += _topic_problems(table)
     if not problems:
-        problems += _journey_problems(table)
+        problems += _wait_for_problems(table)
+        problems += _level_problems(table)
         problems += [
             f"{task.id}: phase {task.phase} needs {need} from a later phase"
             for task in table.tasks

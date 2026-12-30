@@ -22,6 +22,9 @@ from task_processor.facts import FactError, load_facts
         (0, {}, {"specialist": True}, "a specialist task can't also have its own rule"),
         (1, {}, {"scope": "household"}, "must need household"),
         (0, {"calculates": "income"}, {}, "nothing calculates income"),
+        (0, {"toward": "sign_will"}, {}, "it needs either applies_to or toward"),
+        (0, {"toward": "magic"}, {}, "unknown task magic"),
+        (0, {"toward": "save_one_month"}, {}, "save_one_month is a small step itself"),
         (0, {"needs": ["magic"]}, {}, "nothing gives magic"),
         (0, {"needs": ["goal"]}, {}, "need each other in a loop"),
     ],
@@ -32,26 +35,6 @@ def test_bad_tables_are_rejected(
     raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
     raw["tasks"][task].update(shared)
     raw["tasks"][task]["processor"].update(own)
-    path = tmp_path / "tasks.yaml"
-    path.write_text(yaml.safe_dump(raw))
-    with pytest.raises(DefinitionError, match=message):
-        load_definitions(path)
-
-
-@pytest.mark.parametrize(
-    ("journey", "own", "message"),
-    [
-        (0, {"any_open": ["magic"]}, "back_on_track: unknown task magic"),
-        (2, {"when": "guess"}, "guess is not a check or a yes/no fact"),
-        (2, {"when": "is_retired", "likely_when": "guess"}, "guess is not a check"),
-        (0, {"typo": 1}, "typo"),
-    ],
-)
-def test_bad_journeys_are_rejected(
-    tmp_path: Path, journey: int, own: dict[str, object], message: str
-) -> None:
-    raw = yaml.safe_load((ROOT / "tasks.yaml").read_text())
-    raw["journeys"][journey]["processor"] = own
     path = tmp_path / "tasks.yaml"
     path.write_text(yaml.safe_dump(raw))
     with pytest.raises(DefinitionError, match=message):

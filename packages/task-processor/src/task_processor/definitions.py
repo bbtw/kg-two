@@ -22,7 +22,8 @@ class Scope(StrEnum):
 class Definition:
     id: str
     scope: Scope
-    applies_to: str  # a check or a yes/no fact
+    applies_to: str | None = None  # a check or a yes/no fact
+    toward: str | None = None  # or the bigger task it leads to, and it's for them while that is open
     needs: tuple[str, ...] = ()
     gives: str | None = None
     calculates: str | None = None  # a calculated fact
@@ -38,20 +39,14 @@ class Definition:
 
 
 @dataclass(frozen=True)
-class JourneyDefinition:
-    """Who a journey fits. The last one in the table is for everyone else."""
-
-    id: str
-    any_open: tuple[str, ...] = ()  # tasks: it fits if one is for them and not completed
-    when: str | None = None  # or a check or a yes/no fact
-    likely_when: str | None = None  # a guess, for when we don't know
-
-
-@dataclass(frozen=True)
 class DefinitionTable:
     version: str
     definitions: tuple[Definition, ...]
-    journeys: tuple[JourneyDefinition, ...]  # the first one that fits is theirs
+
+    @cached_property
+    def by_id(self) -> dict[str, Definition]:
+        """Map each task id to its task."""
+        return {task.id: task for task in self.definitions}
 
     @cached_property
     def givers(self) -> dict[str, Definition]:
@@ -70,7 +65,6 @@ def load_definitions(path: Path) -> DefinitionTable:
         table = DefinitionTable(
             raw["version"],
             tuple(_parse(task) for task in raw["tasks"]),
-            tuple(_parse_journey(journey) for journey in raw["journeys"]),
         )
     except (KeyError, TypeError) as error:
         raise DefinitionError(f"{path.name}: missing or unexpected field: {error}") from error
@@ -78,7 +72,6 @@ def load_definitions(path: Path) -> DefinitionTable:
     problems = [
         f"{task.id}: {problem}" for task in table.definitions for problem in _problems(task, table)
     ]
-    problems += _journey_problems(table)
     if not problems:
         links = {task.id: [table.givers[n].id for n in task.needs] for task in table.definitions}
         try:
@@ -104,26 +97,8 @@ def _parse(raw: dict[str, Any]) -> Definition:
     )
 
 
-def _parse_journey(raw: dict[str, Any]) -> JourneyDefinition:
-    own = raw["processor"]
-    return JourneyDefinition(**{"id": raw["id"], **own, "any_open": tuple(own.get("any_open", ()))})
-
-
 def _is_question(name: str) -> bool:
     return name in CHECKS or FACT_TYPES.get(name) is bool
-
-
-def _journey_problems(table: DefinitionTable) -> list[str]:
-    ids = {task.id for task in table.definitions}
-    problems: list[str] = []
-    for journey in table.journeys:
-        problems += [f"{journey.id}: unknown task {task}" for task in journey.any_open if task not in ids]
-        problems += [
-            f"{journey.id}: {name} is not a check or a yes/no fact"
-            for name in filter(None, (journey.when, journey.likely_when))
-            if not _is_question(name)
-        ]
-    return problems
 
 
 def _problems(task: Definition, table: DefinitionTable) -> list[str]:
@@ -131,6 +106,12 @@ def _problems(task: Definition, table: DefinitionTable) -> list[str]:
     for name in (task.applies_to, task.done_when, task.self_directed_check):
         if name is not None and not _is_question(name):
             problems.append(f"{name} is not a check or a yes/no fact")
+    if (task.applies_to is None) == (task.toward is None):
+        problems.append("it needs either applies_to or toward")
+    if task.toward is not None and task.toward not in table.by_id:
+        problems.append(f"unknown task {task.toward}")
+    elif task.toward is not None and table.by_id[task.toward].toward is not None:
+        problems.append(f"{task.toward} is a small step itself")
     problems += [f"nothing gives {need}" for need in task.needs if need not in table.givers]
     problems += [f"unknown fact {name}" for name in task.records if name not in FACT_TYPES]
     if task.calculates is not None and task.calculates not in CALCULATED_FACTS:

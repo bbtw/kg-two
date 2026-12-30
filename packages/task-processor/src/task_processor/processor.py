@@ -14,7 +14,7 @@ from task_processor.checks import (
     in_doubt_after_family_change,
     on_file,
 )
-from task_processor.definitions import Definition, DefinitionTable, JourneyDefinition, Scope
+from task_processor.definitions import Definition, DefinitionTable, Scope
 from task_processor.facts import ClientFacts, Fact, FactError, add_months
 
 
@@ -40,8 +40,6 @@ class TaskList:
     as_of: date
     channel: Channel
     rows: tuple[TaskRow, ...]
-    journey: str
-    journey_certain: bool  # False when a missing fact could change it
 
 
 def process(
@@ -53,11 +51,10 @@ def process(
         raise FactError(f"specialist_answers: not specialist tasks: {', '.join(sorted(unexpected))}")
     facts = with_calculations(facts)
     rows = tuple(_row(task, facts, table, channel) for task in table.definitions)
-    journey, doubts = _place(table, facts, rows)
-    return TaskList(client, table.version, facts.today, channel, rows, journey, not doubts)
+    return TaskList(client, table.version, facts.today, channel, rows)
 
 
-# Without these, a check still has an answer, so they are never what is missing.
+# Without these, a check still has an answer, so only a step that asks for one can be missing it.
 HAS_FALLBACK = {
     "declined",
     "emergency_savings_goal",
@@ -93,69 +90,15 @@ def missing_facts(
         row = _row(task, watched, table, channel)
         if row.applies is False or (row.applies and row.completed is not None):
             continue
-        missed = watched.missed - HAS_FALLBACK
+        # The step that asks for a fact does need it, even if everything else can do without.
+        asks_for = set() if task.done_when else set(task.records)
+        missed = watched.missed - (HAS_FALLBACK - asks_for)
         if not task.specialist:
             missed.discard("specialist_answers")
         for name in missed & CALCULATIONS.keys():
             missed = missed - {name} | _missing_for_calculation(name, facts)
         found[task.id] = frozenset(missed)
     return found
-
-
-def missing_for_journey(
-    table: DefinitionTable, facts: ClientFacts, channel: Channel = Channel.ADVISED
-) -> frozenset[str]:
-    """The missing facts that keep us from being sure which journey a customer is on.
-
-    Empty if we are sure, or if it depends on a partner's facts.
-    """
-    rows = process(table, facts, "", channel).rows
-    unsure = {row.task for row in rows if _is_open(row) is None}
-    missing = missing_facts(table, facts, channel)
-    watched = _WatchedFacts(facts.facts, facts.today)
-    for journey in _place(table, facts, rows)[1]:
-        for name in filter(None, (journey.when, journey.likely_when)):
-            _answer(name, watched)
-        for task in unsure.intersection(journey.any_open):
-            watched.missed.update(missing.get(task, ()))
-    return frozenset(watched.missed - HAS_FALLBACK)
-
-
-def _place(
-    table: DefinitionTable, facts: ClientFacts, rows: tuple[TaskRow, ...]
-) -> tuple[str, list[JourneyDefinition]]:
-    """Find the first journey that fits, and any before it that we couldn't rule out."""
-    by_task = {row.task: row for row in rows}
-    *journeys, everyone_else = table.journeys
-    doubts: list[JourneyDefinition] = []
-    for journey in journeys:
-        fits = _fits(journey, facts, by_task)
-        if fits is None:
-            # Their age, or one partner's facts, can make it our best guess. Age can also rule it out.
-            fits = _answer(journey.likely_when, facts) if journey.likely_when else None
-            if fits is not False:
-                doubts.append(journey)
-        if fits:
-            return journey.id, doubts
-    return everyone_else.id, doubts
-
-
-def _fits(
-    journey: JourneyDefinition, facts: ClientFacts, rows: dict[str, TaskRow]
-) -> bool | None:
-    if journey.when:
-        return _answer(journey.when, facts)
-    found = [_is_open(rows[task]) for task in journey.any_open]
-    return True if True in found else None if None in found else False
-
-
-def _is_open(row: TaskRow) -> bool | None:
-    if row.applies is False or row.completed:
-        return False
-    # For a couple, "not completed" only means an advisor hasn't confirmed it yet.
-    if row.advisor or row.applies is None or row.completed is None:
-        return None
-    return True
 
 
 def _missing_for_calculation(name: str, facts: ClientFacts) -> set[str]:
@@ -186,8 +129,6 @@ def to_json(task_list: TaskList) -> str:
         f'  "version": {json.dumps(task_list.version)},\n'
         f'  "as_of": "{task_list.as_of.isoformat()}",\n'
         f'  "channel": "{task_list.channel}",\n'
-        f'  "journey": {json.dumps(task_list.journey)},\n'
-        f'  "journey_certain": {int(task_list.journey_certain)},\n'
         '  "tasks": [\n    ' + ",\n    ".join(rows) + "\n  ]\n}\n"
     )
 
@@ -211,7 +152,10 @@ def _row(
         completed = _answer(own_check, facts)
         applies = None if completed is None else True
     else:
-        applies = _answer(task.applies_to, facts)
+        if task.toward:
+            applies = _is_known_open(_row(table.by_id[task.toward], facts, table, channel))
+        else:
+            applies = _answer(task.applies_to or "", facts)
         completed = None if applies is False else _is_completed(task, facts, table, channel)
     is_open = applies and not completed  # no deadline until we know it is for them
     is_for_couple = task.scope is Scope.HOUSEHOLD and bool(facts.value("has_partner"))
@@ -228,6 +172,15 @@ def _row(
         ),
         due=due if is_open else None,
     )
+
+
+def _is_known_open(row: TaskRow) -> bool | None:
+    """Whether a task is still to do. For a couple, only their advisor knows."""
+    if row.applies is False or row.completed:
+        return False
+    if row.advisor or row.applies is None or row.completed is None:
+        return None
+    return True
 
 
 def _specialist_answer(task: Definition, facts: ClientFacts) -> dict[str, Any] | None:

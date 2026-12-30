@@ -1,7 +1,7 @@
 [project]
 name = "journey-engine"
 version = "0.1.0"
-description = "Ranks a client's next best steps from a list of completed and open tasks"
+description = "Finds a client's level on the ladder, and their next steps, from a list of completed and open tasks"
 requires-python = ">=3.12"
 dependencies = ["pyyaml>=6.0"]
 

@@ -1,25 +1,22 @@
 # Next best financial step
 
-For a plain-language summary, open [docs/overview.html](docs/overview.html) in a browser.
-To see which tasks come before others, open [docs/task-map.html](docs/task-map.html).
-To change a customer's facts and watch their steps change, open
-[docs/try-a-customer.html](docs/try-a-customer.html). Don't show that one to anyone before they take the
-explaining test in `docs/advisor-packet/`, or you won't know if the journeys explain themselves.
+Start with [the ladder](docs/ladder.md): 20 financial priorities, in order, on one page.
+To see what each task builds on, open [docs/task-map.html](docs/task-map.html) in a browser.
 
 Two small apps that work out what a client should do next:
 
 ```
-Client facts ──> Task processor ──> task list ──> Journey engine ──> top three steps
-                 Is it for them?    0s and 1s     What is ready, and
-                 Is it completed?                 what matters most?
+Client facts ──> Task processor ──> task list ──> Journey engine ──> level and next steps
+                 Is it for them?    0s and 1s     Which level are they on,
+                 Is it completed?                 and what is left on it?
 ```
 
-Self-directed customers go through the same two apps, but the result is a ranked
-list of tasks for a [messaging engine](#self-directed-customers) instead of steps.
+Self-directed customers go through the same two apps, but the result is data
+for a [messaging engine](#self-directed-customers) instead of words.
 
 The apps share no code. Only the task list passes between them.
 
-**Everything here is a draft.** The tasks, their importance, and the numbers in
+**Everything here is a draft.** The tasks, their levels, and the numbers in
 both `rules.py` files come from general planning practice. Advisors need to
 review them before any client sees a result.
 
@@ -28,7 +25,7 @@ review them before any client sees a result.
 ```sh
 uv sync
 uv run task-processor examples/starter_age_32.json --today 2026-11-15 > /tmp/list.json
-uv run journey-engine /tmp/list.json --today 2026-11-15 --all
+uv run journey-engine /tmp/list.json --today 2026-11-15
 uv run pytest
 ```
 
@@ -43,11 +40,9 @@ uv run task-processor examples/couple_age_58.json | uv run journey-engine -
 ```json
 {
   "client": "c-1042",
-  "version": "0.19-draft",
+  "version": "0.21-draft",
   "as_of": "2026-11-15",
   "channel": "advised",
-  "journey": "make_the_money_last",
-  "journey_certain": 1,
   "tasks": [
     {"task": "take_rmd", "applies": 1, "completed": 0, "advisor": 0, "reconfirm": 0, "due": "2026-12-31"}
   ]
@@ -61,9 +56,6 @@ uv run task-processor examples/couple_age_58.json | uv run journey-engine -
 | `advisor` | 1 if an advisor has to do it, because one partner's facts aren't enough or it is a calculation |
 | `reconfirm` | 1 if a family change put it in doubt, so the client should be asked soon |
 | `due` | Its deadline, if we know the task is for this client and it isn't completed, or null |
-
-`journey` is the [journey](#journeys) that fits them.
-`journey_certain` is 1 if we're sure, and 0 if a missing fact could change it.
 
 `channel` is `advised` or `self_directed`. The engine refuses a list made for the
 other channel.
@@ -81,7 +73,7 @@ off high-interest debt, for example, says something about the client.
 
 | Path | What it holds |
 |---|---|
-| `tasks.yaml` | The 66 tasks. Both apps read it, and each uses its own part |
+| `tasks.yaml` | The 74 tasks and the 20 levels. Both apps read it, and each uses its own part |
 | **`packages/task-processor`** | |
 | `facts.py` | Every client fact the processor understands |
 | `checks.py` | Who a task is for, when it is completed, and deadlines |
@@ -89,49 +81,35 @@ off high-interest debt, for example, says something about the client.
 | `processor.py` | Builds the task list |
 | **`packages/journey-engine`** | |
 | `task_list.py` | Reads and checks the task list |
-| `engine.py` | Sorts and ranks |
-| `messaging.py` | Ranks tasks for the messaging engine |
-| `journeys.py` | Lists next tasks from a client's journey |
+| `ladder.py` | Finds a client's level, and lists what to do next |
 | `history.py` | Saves each result for advised clients |
 | `examples/*.json` | Seven made-up clients |
 | `scripts/build_task_map.py` | Draws `docs/task-map.html` from `tasks.yaml` |
-| `scripts/build_try_a_customer.py` | Builds `docs/try-a-customer.html` by running both apps on every combination of facts it offers |
 | `scripts/check_customer_data.py` | Runs the first paper checks on real customer files, and prints totals only |
-| `scripts/check_journeys.py` | Counts how many real customers we can place on a journey, and prints totals only |
-| `scripts/build_advisor_packet.py` | Builds the two sheets in `docs/advisor-packet/`: one for advisors to review the journeys, and one to test whether people can explain them |
 
 If the apps are deployed separately, ship the same `tasks.yaml` with both.
 
-## Journeys
+## The ladder
 
-A simpler way to order tasks, meant to replace both rankings below. **It's a draft, and only runs
-with `--journey`.** A client is on one of six journeys, such as "Pay off expensive debt". Each one is a
-straight line of steps, listed in `tasks.yaml`, and works the same for advised and self-directed
-clients:
+20 levels, in one order for everyone. A client is on the lowest level with something we know is open,
+and that level's tasks are their next steps. [docs/ladder.md](docs/ladder.md) has the list and the rules.
+Advised clients get words. Add `--json` for the same data self-directed customers get:
 
 ```sh
 uv run task-processor examples/starter_age_32.json --today 2026-11-15 \
-  | uv run journey-engine - --today 2026-11-15 --journey
+  | uv run journey-engine - --today 2026-11-15 --json | python3 -m json.tool
 ```
 
-```json
-{
-  "client": "starter_age_32",
-  "version": "0.19-draft",
-  "journey": {"id": "pay_off_expensive_debt", "name": "Pay off expensive debt", "why": "..."},
-  "journey_certain": true,
-  "next_tasks": [
-    {"task": "maximize_employer_match", "state": "open", "due": null, "in_journey": true, "advisor": false},
-    {"task": "pay_high_interest_debt", "state": "open", "due": null, "in_journey": true, "advisor": false}
-  ],
-  "other_tasks": []
-}
-```
+| In the result | Meaning |
+|---|---|
+| `level` | Their level's number, name, and reason, or null if nothing we know of is open |
+| `next_tasks` | What jumps the line, then everything left on their level, in order |
+| `meanwhile` | One step from each other level that doesn't have to wait. If the advisor has one there too, both are listed |
+| `questions` | Facts to ask for. Nothing waits for them |
 
-`next_tasks` has any close deadlines, then every step left, in order. `other_tasks` has the tasks that
-are in no journey (left out of this example). Never show a client a task where `advisor` is true.
-The [journeys draft](docs/journeys-draft.md) has the reasons, and what has to happen before anyone
-sees one.
+A task is `open` when we know they need it, and `unknown` when we can't be sure. In words, an unknown
+one is a question, or starts with "See if you need to". Never show a client a task or question where
+`advisor` is true.
 
 ## Self-directed customers
 
@@ -143,52 +121,50 @@ uv run task-processor examples/self_directed_age_75.json --self-directed --today
 ```json
 {
   "client": "self_directed_age_75",
-  "version": "0.19-draft",
-  "tasks": [
-    {"rank": 1, "task": "take_rmd", "state": "open", "due": "2026-12-31"},
-    {"rank": 2, "task": "confirm_beneficiaries", "state": "open", "due": null},
-    {"rank": 3, "task": "build_emergency_savings", "state": "unknown", "due": null}
-  ]
+  "version": "0.21-draft",
+  "level": {"number": 9, "of": 20, "name": "Put your wishes in writing", "why": "..."},
+  "next_tasks": [
+    {"task": "take_rmd", "level": 18, "state": "open", "due": "2026-12-31", "advisor": false},
+    {"task": "confirm_beneficiaries", "level": 9, "state": "open", "due": null, "advisor": false}
+  ],
+  "meanwhile": [
+    {"task": "save_small_cushion", "level": 3, "state": "unknown", "due": null, "advisor": false}
+  ],
+  "questions": [{"task": "confirm_income", "advisor": false}]
 }
 ```
 
-The list holds every task that still matters, best first. The messaging engine
-checks each message's task against it before showing the message:
+This example is shortened: the real one has more under `meanwhile` and `questions`.
 
-| In the list as | What the message can say |
+The messaging engine checks each message's task against this before showing the message:
+
+| In the result as | What the message can say |
 |---|---|
 | `open` | We know the customer needs it, so the message can be specific |
 | `unknown` | We can't be sure, so only a general message fits |
-| `ask` | We don't have this fact, or it's more than a year old, so the message can ask for it |
-| Not in the list | Nothing: it is completed, not for them, behind an open step, or in a later phase |
+| One of the `questions` | We don't have this fact, or it's more than a year old, so the message can ask for it |
+| Not there | Nothing: it is completed, not for them, waiting its turn, or in a later phase |
 
-**Phases.** Every task in `tasks.yaml` has a `phase`. Phase 1 is 31 tasks,
+**Phases.** Every task in `tasks.yaml` has a `phase`. Phase 1 is 39 tasks,
 plus the questions and calculations behind them: saving, retirement, and
 beneficiaries on accounts held with you. Phase 2 is
 what an advisor would have to ask about, such as life events and health care, along
 with insurance, estate, taxes, and education. `self_directed_phase` sets how far
 self-directed customers go. Advised clients always get every phase.
 
-**Ranking.** Deadlines within 60 days (or past) come first. Then tasks we know need
-attention, including any a family change put in doubt, then tasks we're unsure are
-completed, then tasks that may not be for this customer. Within each group:
-importance, due date, table order.
-
-**Questions.** Two questions can be in the list: income (`confirm_income`) and accounts held
-elsewhere (`list_accounts`). Each comes right after the first task its answer would help with,
-so the customer has a reason to answer. Usually that puts "add your accounts" after "save for
-emergencies". If no task would use the answer, it isn't asked.
+**Questions.** Customers can be asked for two facts: income (`confirm_income`) and accounts held
+elsewhere (`list_accounts`).
 
 - Income is answered once `income` is on file. Accounts are answered once `other_accounts` is,
   so send `{}` if the customer says they have none. Both are asked again after a year.
 - When a customer adds accounts to an emergency savings goal, also send `cash_reserve` and
   `emergency_savings_goal`. Without them, "save for emergencies" stays `unknown`.
-- "Save for emergencies" stays in the list until the goal is reached, not just opened. Once the
-  goal is open, the messaging engine should stop showing the "open a goal" message.
+- "Set an emergency savings goal" is completed once `emergency_savings_goal` is on file, so the
+  "open a goal" message stops there. "Save for emergencies" stays open until they reach the goal.
 - To let customers be asked another question, add `self_directed_ask: true` to it in
   `tasks.yaml`, with a `self_directed_check` for when it has been answered.
 
-**Letting customers pick an area.** Pass what they picked, and the list covers only that:
+**Letting customers pick an area.** Pass what they picked, and the result covers only that:
 
 ```sh
 uv run task-processor examples/starter_age_32.json --self-directed --today 2026-11-15 \
@@ -197,29 +173,34 @@ uv run task-processor examples/starter_age_32.json --self-directed --today 2026-
 
 ```json
 "topic": "emergency_savings",
-"tasks": [
-  {"rank": 1, "task": "pay_high_interest_debt", "state": "open", "due": null, "in_topic": false},
-  {"rank": 2, "task": "build_emergency_savings", "state": "open", "due": null, "in_topic": true}
+"level": {"number": 5, "of": 20, "name": "Get the full employer match", "why": "..."},
+"next_tasks": [
+  {"task": "maximize_employer_match", "level": 5, "state": "open", "due": null, "advisor": false, "in_topic": false},
+  {"task": "pay_high_interest_debt", "level": 6, "state": "open", "due": null, "advisor": false, "in_topic": false},
+  {"task": "choose_emergency_savings_account", "level": 7, "state": "unknown", "due": null, "advisor": false, "in_topic": true},
+  {"task": "automate_emergency_savings", "level": 7, "state": "unknown", "due": null, "advisor": false, "in_topic": true},
+  {"task": "save_one_month", "level": 7, "state": "open", "due": null, "advisor": false, "in_topic": true},
+  {"task": "build_emergency_savings", "level": 7, "state": "open", "due": null, "advisor": false, "in_topic": true}
 ]
 ```
 
-The areas are `emergency_savings` and `retirement`, under `topics` in `tasks.yaml`. The order is
-the same as in the full list. Two kinds of tasks from outside the area are added, marked
-`"in_topic": false`:
+The areas are `emergency_savings` and `retirement`, under `topics` in `tasks.yaml`. Picking one
+doesn't change their level. `next_tasks` starts at the lowest level in the area with an open step,
+and `questions` has only the facts that would help. Two kinds of tasks from outside the area are
+added, marked `"in_topic": false`:
 
-- **Steps to finish first**, but only when we know they're needed. Word the message that way, such
+- **Steps to finish first**, but only when we know they're needed: earlier steps that take money, and
+  anything `tasks.yaml` says the area needs first. Word the message that way, such
   as "Before building up your savings, pay off this card."
 - **Anything due within 60 days**, whatever they picked.
 
-An empty list means nothing is left in that area. To add an area, list its tasks and what it
-needs first under `topics`. No code changes.
+If `next_tasks` and `meanwhile` are both empty, nothing is left in that area. To add an area, list its
+tasks and what it needs first under `topics`. No code changes.
 
 **What differs from advised clients**
 
-- Tasks don't wait for questions, and calculations are never in the list.
 - Nothing goes to an advisor. If the customer has a partner, or we don't know, a
   "no" on a household task becomes `unknown`, because it rests on one person's facts.
-- Only a step we know is `open` holds back the tasks that build on it.
 - **Beneficiaries** depend only on `beneficiary_on_file`: true or false for each
   account held with you that should have one. Joint and trust accounts usually pass on
   another way, so leave them out. Accounts elsewhere, life insurance, and whether a
@@ -242,11 +223,10 @@ so the message should ask.
 ```python
 made = to_json(process(definitions, facts, client_id, Channel.SELF_DIRECTED))  # task processor
 task_list = parse_task_list(made)  # journey engine
-answer = messaging.to_json(task_list, messaging.rank_tasks(tasks, task_list, today))
+answer = ladder.to_json(tasks, task_list, ladder.pick(tasks, task_list, today))
 ```
 
-If the customer picked an area, pass it to both: `rank_tasks(tasks, task_list, today, topic)` and
-`to_json(task_list, ranked, topic)`.
+If the customer picked an area, add it: `ladder.pick(tasks, task_list, today, topic)`.
 
 ## What is decided here, and what isn't
 
@@ -293,6 +273,9 @@ system that owns those accounts knows which ones, so the list doesn't say.
 - **Emergency savings** is done when `cash_reserve` reaches `emergency_savings_goal`,
   in dollars. With no goal on file, we use three months of essential spending. Paying
   off high-interest debt ranks ahead of it, even for someone with little saved.
+- **Small steps lead to a bigger task.** "Set a monthly debt payment", for example, is marked
+  `toward: pay_high_interest_debt`. It's only for someone while that debt is open, and it goes away
+  when the debt does. For couples, the advisor reviews the bigger task, so the small steps aren't shown.
 - **Family changes reopen tasks.** Household details are asked for every year,
   including any marriage, divorce, new child, or death (`family_changes`). The
   will, guardians, power of attorney, health care wishes, and beneficiaries then
@@ -309,20 +292,8 @@ system that owns those accounts knows which ones, so the list doesn't say.
 - **Calculations** are simple estimates for clients without a partner, using the
   assumptions in its `rules.py`. A savings target above 50% of pay is left for
   an advisor.
-
-## How the engine decides
-
-Tasks are never linked to each other. Each one says what it needs and gives, and
-the engine works out the order.
-
-1. **Sort.** A task is skipped, done, waiting for something it needs, or ready.
-2. **Rank the ready tasks.** Deadlines within 60 days (or past) go first, then
-   importance, then due date, then table order. A task marked `reconfirm` counts
-   as "top" importance until the client answers. A deadline or `reconfirm` also
-   moves up any task it is waiting for. So does a "top" task, except for questions:
-   joining the plan at work comes before paying off a credit card, but only if there
-   is an employer match to get.
-3. **Show the top three.** Advisor tasks are kept in a separate list.
+- **A number we can't work out,** even with every fact, goes to the advisor. The client doesn't see the
+  steps that build on it until it's settled.
 
 ## History
 
@@ -330,8 +301,8 @@ the engine works out the order.
 uv run task-processor examples/starter_age_32.json | uv run journey-engine - --history history/steps.jsonl
 ```
 
-This adds one line of JSON to the file, with the full task list, the exact wording
-of the steps shown to the client, and the steps sent to an advisor. Comparing two
+This adds one line of JSON to the file, with the client's level, the full task list, the exact
+wording of everything shown to the client, and the steps sent to an advisor. Comparing two
 lines for the same client shows which tasks went from 0 to 1, and whether that
 came after we recommended them.
 
@@ -342,42 +313,29 @@ came after we recommended them.
 - **No facts or limits.** It doesn't hold the client facts behind each 0 and 1, or
   the numbers in `rules.py` at the time. Raise the version in `tasks.yaml` when you
   change those numbers too.
+- **Words only.** It doesn't work with `--json`, because something else decides what those clients see.
 - **For testing.** With many clients, save the same record in a database.
 
 ## Adding a task
 
-Add one entry to `tasks.yaml` and raise its `version`. No other task changes. If it needs
-a fact we don't have, add that to `facts.py`. If no existing check fits, add one to
-`checks.py` with a test. Then redraw the map and rebuild the advisor packet, or a test will fail:
+Add one entry to `tasks.yaml`, put it on one of the `levels`, and raise the `version`. No other task
+changes. If it needs a fact we don't have, add that to `facts.py`. If no existing check fits, add one
+to `checks.py` with a test. Then redraw the map, or a test will fail:
 
 ```sh
 uv run python scripts/build_task_map.py
-uv run python scripts/build_advisor_packet.py
 ```
 
-Some tests and `docs/overview.html` state how many tasks there are or what a customer sees.
-Update those too if the new task changes them.
+Some tests state how many tasks there are or what a customer sees. Update those too if the new task
+changes them.
 
 ## Testing on real data
 
-See the [experiment plan](docs/experiment-plan.md). Nothing has been run on real data yet.
+See the [experiment plan](docs/experiment-plan.md). It was written before the ladder, and a note at the
+top says what still applies. Nothing has been run on real data yet.
 
-**First, count how many customers we can place on a [journey](#journeys)** (J1 in the plan). Add
-`--advised` for clients who have an advisor:
-
-```sh
-uv run python scripts/check_journeys.py FOLDER --today 2026-11-15
-```
-
-**At the same time, ask three advisors to review the journeys** (J2).
-[This page](docs/advisor-packet/key.md) says how to run it. After changing `tasks.yaml`, a limit in
-`rules.py`, or a made-up customer, rebuild the sheets, or a test will fail:
-
-```sh
-uv run python scripts/build_advisor_packet.py
-```
-
-Steps S1 and S6 have a script too. Run it on your own systems, on a folder with one JSON file
+Steps S1 and S6 have a script, which counts what customers would see on the ladder. Run it on your
+own systems, on a folder with one JSON file
 of facts per customer, in the same format as `examples/`. A random sample of a few
 thousand is enough:
 
@@ -397,7 +355,7 @@ It sends nothing anywhere, needs at least 100 customers, and hides any group sma
 
 ## Questions for advisors
 
-- Are the tasks, their importance, and each `scope` right?
+- Are the tasks, their levels, and each `scope` right?
 - Are the numbers in both `rules.py` files right?
 - Are the new limits right? Benefits are checked below $40,000 of income, plus
   $10,000 per child. A single stock is too large above 10% of investments. Estate
@@ -405,14 +363,13 @@ It sends nothing anywhere, needs at least 100 customers, and hides any group sma
 - "Get health coverage" has no deadline, because marketplace sign-up dates vary by
   state and year. Should we add them?
 - The yearly Medicare plan review has a December 7 cutoff, but it isn't treated
-  as a deadline, so it can fall below the top three. Should it be?
+  as a deadline, so it doesn't jump the line. Should it be?
 
 ## Not built yet
 
 - Saving the client facts behind each task list, which compliance may also want.
 - A report on which recommended steps get finished.
 - Help finishing a step, such as links, reminders, and "not now".
-- Ranking by dollar value within each importance level.
 - Blocking unapproved areas. The command line only prints a warning.
 - The specialist engine for required withdrawals, and the connection to it. It must
   check each 401(k) separately, because only IRAs can be combined with each other.
