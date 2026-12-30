@@ -67,6 +67,8 @@ back.
 - **How big is the small cushion?** We use $500. Others say $1,000, or a month of essentials.
 - **What rate makes a debt expensive?** We use 10%. Published cutoffs run from 5% to 10%.
 - **Can we say "compare cheaper loans"?** Compliance should check if it counts as recommending a product.
+- **Should a small step come first when we're unsure of it?** "Look for a lower rate" shows before "pay off the
+  debt", even when we know about the debt and not whether they've looked.
 - **How much puts someone on a level?** Today, $20 left on a card or $1 of overspending is enough.
 - **Retiring soon, with card debt:** they see retirement choices first, then the debt.
 

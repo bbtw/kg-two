@@ -3,17 +3,28 @@
 import json
 import subprocess
 import sys
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
-from helpers import ROOT, TODAY, example, make_facts
+from helpers import ROOT, TODAY, make_facts
+from journey_engine.task_list import parse_task_list
 from journey_engine.tasks import load_tasks
 from task_processor.definitions import load_definitions
+from task_processor.processor import Channel, process, to_json
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from check_customer_data import Setup, Totals, add_customer, message_tasks, share
+from check_customer_data import (
+    Setup,
+    Totals,
+    _pool_small,
+    add_customer,
+    message_tasks,
+    share,
+    unsure_below,
+)
 
 TABLE = load_tasks(ROOT / "tasks.yaml")
 ORDER = tuple(task.id for task in message_tasks(TABLE))
@@ -104,22 +115,57 @@ def test_nothing_to_collect_is_counted_for_customers_who_have_an_open_task() -> 
     assert not count(NO_BENEFICIARY).gaps
 
 
-def test_each_method_adds_one_idea() -> None:
-    known_first = count(NO_BENEFICIARY)  # everything on a lower level is unknown
-    assert known_first.first_differs["Fixed checklist"] == 1
-    assert known_first.first_differs["Known tasks first"] == 0
+def test_a_level_may_be_too_high_when_something_below_it_is_unanswered() -> None:
+    unsure = count(NO_BENEFICIARY)  # level 9, and we know nothing about levels 1 to 8
+    assert unsure.levels == {9: 1}
+    assert unsure.maybe_too_high == 1
+    assert unsure.lowest_unsure == {"catch_up_payments": 1}
 
-    answer = {"applies": True, "completed": False, "due": date(TODAY.year, 12, 31)}
-    behind = {"behind_on_payments": True, "specialist_answers": {"take_rmd": answer}}
-    deadline = count(behind)
-    assert deadline.first_differs["Known tasks first"] == 1
-    assert deadline.first_differs["Close deadlines first"] == 0
+    lowest = count({"behind_on_payments": True})  # nothing below it is left to answer
+    assert lowest.levels == {2: 1}
+    assert (lowest.maybe_too_high, lowest.lowest_unsure) == (0, {})
 
-    retiring = {name: fact.value for name, fact in example("pre_retiree_age_63").facts.items()}
-    retiring["debts"] = {"Card": {"balance": 5_000, "rate_pct": 24}}
-    jumps = count(retiring)  # only the ladder puts retirement choices first
-    assert jumps.first_differs["Close deadlines first"] == 1
-    assert jumps.swaps == {("pay_high_interest_debt", "decide_social_security"): 1}
+
+def test_answering_the_question_can_move_someone_down() -> None:
+    assert count(NO_BENEFICIARY | {"behind_on_payments": True}).levels == {2: 1}
+    answered = count(NO_BENEFICIARY | {"behind_on_payments": False})
+    assert answered.levels == {9: 1}
+    assert "catch_up_payments" not in answered.lowest_unsure
+
+
+def test_small_steps_arent_counted_apart_from_the_task_they_lead_to() -> None:
+    facts = make_facts(**NO_BENEFICIARY, cash_reserve=5_000)  # enough for a cushion, maybe not more
+    made = process(load_definitions(ROOT / "tasks.yaml"), facts, "customer", Channel.SELF_DIRECTED)
+    unsure = unsure_below(setup(), parse_task_list(to_json(made)).rows, 9)
+    assert "build_emergency_savings" in unsure
+    assert not {task.id for task in TABLE.tasks if task.toward} & set(unsure)
+
+
+def test_customers_on_no_level_arent_called_too_high() -> None:
+    totals = count({})
+    assert (totals.levels, totals.maybe_too_high) == ({}, 0)
+
+
+@pytest.mark.parametrize(
+    ("levels", "rows"),
+    [({2: 30, 5: 40}, [((2,), 30), ((5,), 40)]),
+     ({2: 30, 5: 40, 9: 9}, [((5,), 40), ((2, 9), 39)]),  # or 9 could be worked out
+     ({2: 30, 5: 6, 9: 7}, [((2,), 30), ((5, 9), 13)]),
+     ({9: 3}, [((9,), 3)]),
+     ({}, [])],
+)  # fmt: skip
+def test_small_levels_are_put_together(levels: dict[int, int], rows: list[Any]) -> None:
+    assert _pool_small(Counter(levels)) == rows
+
+
+def test_the_report_shows_levels(folder: Path) -> None:
+    for number in range(9):
+        write(folder, f"behind-{number}", behind_on_payments=True)
+    shown = check(folder).stdout
+    assert "**Customers on a level: 129 (61.7%).**" in shown
+    assert "**May be too high: nearly all** of the customers on a level." in shown
+    assert "| Catch up on missed payments | nearly all |" in shown
+    assert "| Levels 2 and 9 together | 129 (61.7%) |" in shown
 
 
 @pytest.mark.parametrize(
@@ -172,20 +218,6 @@ def test_too_few_customers_are_refused(tmp_path: Path) -> None:
     result = check(tmp_path)
     assert result.returncode != 0 and not result.stdout
     assert "at least 100 customers" in result.stderr
-
-
-def test_a_checklist_has_to_list_every_task_once(folder: Path, tmp_path: Path) -> None:
-    order = tmp_path / "order.txt"
-    order.write_text("\n".join(ORDER[1:] + (ORDER[1],)))
-    result = check(folder, "--order", str(order))
-    assert result.returncode != 0
-    assert ORDER[0] in result.stderr and ORDER[1] in result.stderr
-
-    first = "confirm_beneficiaries"
-    order.write_text("\n".join([first, *(task for task in ORDER if task != first)]))
-    result = check(folder, "--order", str(order))
-    assert "Checklist order: from order.txt" in result.stdout
-    assert "| Fixed checklist | 80 (40.0%) |" in result.stdout  # the 120 now match the ladder
 
 
 @pytest.mark.parametrize("options", [("--leave-out", "cash"), ("--can-see-finished", "cash")])

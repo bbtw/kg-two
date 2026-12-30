@@ -1,4 +1,4 @@
-"""Runs steps S1 and S6 of docs/experiment-plan.md on customer files, and prints totals only.
+"""Runs step 2 of docs/experiment-plan.md on customer files, and prints totals only.
 
 uv run python scripts/check_customer_data.py FOLDER --today 2026-11-15
 
@@ -8,7 +8,7 @@ doesn't send anything anywhere, and leaves out any group small enough to identif
 
 import argparse
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from hashlib import sha256
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import journey_engine.rules
 import task_processor.rules
-from journey_engine.ladder import pick
+from journey_engine.ladder import pick, tasks_by_level
 from journey_engine.task_list import TaskRow, parse_task_list
 from journey_engine.tasks import Importance, Task, TaskTable, load_tasks
 from task_processor.definitions import DefinitionTable, load_definitions
@@ -26,10 +26,7 @@ from task_processor.processor import Channel, missing_facts, process, to_json
 TASKS_FILE = Path(__file__).parent.parent / "tasks.yaml"
 FEWEST_CUSTOMERS = 100  # percentages of fewer would mislead
 SMALLEST_GROUP = 10  # a smaller group could identify someone
-OPEN_TARGET = 0.50  # S1: customers with an open task
-DIFFER_LIMIT = 0.10  # S6: how often a simpler method can differ from the ladder
-LADDER = "The ladder"
-SIMPLER_METHODS = ("Fixed checklist", "Known tasks first", "Close deadlines first")
+OPEN_TARGET = 0.50  # customers with an open task
 # What load_facts and the checks raise when a file isn't in the right format.
 BAD_FILE = (ValueError, TypeError, AttributeError, KeyError, ArithmeticError)
 
@@ -45,16 +42,16 @@ class Totals:
     unknown: Counter[str] = field(default_factory=Counter)  # by task
     asked: Counter[str] = field(default_factory=Counter)  # by question
     gaps: Counter[frozenset[str]] = field(default_factory=Counter)  # by the facts to collect
-    first_differs: Counter[str] = field(default_factory=Counter)  # by method
-    top_three_differ: Counter[str] = field(default_factory=Counter)  # by method
-    swaps: Counter[tuple[str, str]] = field(default_factory=Counter)  # last simple method, ladder
+    levels: Counter[int] = field(default_factory=Counter)  # by level
+    maybe_too_high: int = 0  # something below their level that we can't settle
+    lowest_unsure: Counter[str] = field(default_factory=Counter)  # by task, for those customers
 
 
 @dataclass(frozen=True)
 class Setup:
     table: TaskTable
     definitions: DefinitionTable
-    order: tuple[str, ...]  # every task a message can be about, in the checklist's order
+    order: tuple[str, ...]  # every task a message can be about, in the ladder's order
     measurable: frozenset[str]  # tasks we can see finished in our own data
     today: date
 
@@ -72,7 +69,7 @@ def message_tasks(table: TaskTable) -> list[Task]:
 
 
 def live_test_tasks(setup: Setup) -> set[str]:
-    """List the tasks S11 counts: important ones, without deadlines everyone is reminded of."""
+    """List the tasks the live test counts: important, and not a deadline we remind everyone of."""
     deadlines = {task.id for task in setup.definitions.definitions if task.due is not None}
     important = {task.id for task in setup.table.tasks if task.importance <= Importance.HIGH}
     return important - deadlines
@@ -85,7 +82,7 @@ def add_customer(totals: Totals, facts: ClientFacts, setup: Setup) -> None:
     place = pick(setup.table, task_list, setup.today)
     steps = (*place.next, *place.meanwhile)
     missing = missing_facts(setup.definitions, facts, Channel.SELF_DIRECTED)
-    picks = simple_picks(setup.order, task_list.rows, setup.today)
+    unsure = unsure_below(setup, task_list.rows, place.number)
 
     # Nothing is counted until all of the above has worked, so a bad file is never half counted.
     totals.customers += 1
@@ -100,17 +97,29 @@ def add_customer(totals: Totals, facts: ClientFacts, setup: Setup) -> None:
     if not open_tasks:
         totals.gaps.update(facts_to_collect(missing, setup))
 
-    # The simpler methods don't ask questions, so compare tasks only.
-    ladder = [step.task for step in steps]
-    if not ladder:
-        totals.with_nothing_left += 1
-        return
-    for method, tasks in picks.items():
-        totals.first_differs[method] += tasks[:1] != ladder[:1]
-        totals.top_three_differ[method] += tasks[:3] != ladder[:3]
-    last = picks[SIMPLER_METHODS[-1]]
-    if last[0] != ladder[0]:
-        totals.swaps[last[0], ladder[0]] += 1
+    totals.with_nothing_left += not steps
+    if place.number:
+        totals.levels[place.number] += 1
+        totals.maybe_too_high += bool(unsure)
+        totals.lowest_unsure.update(unsure[:1])
+
+
+def unsure_below(setup: Setup, rows: dict[str, TaskRow], number: int | None) -> list[str]:
+    """List the tasks below a customer's level that we can't settle, lowest first.
+
+    If one of them is open, the customer belongs on a lower level. Small steps are left out,
+    because the bigger task they lead to is already counted.
+    """
+    small = {task.id for task in setup.table.tasks if task.toward}
+    return [
+        task
+        for on_level in tasks_by_level(setup.table, rows)[: (number or 1) - 1]
+        for task in on_level
+        if task in setup.order
+        and task not in small
+        and rows[task].applies is not False
+        and not rows[task].completed
+    ]
 
 
 def facts_to_collect(missing: dict[str, frozenset[str]], setup: Setup) -> set[frozenset[str]]:
@@ -131,32 +140,6 @@ def facts_to_collect(missing: dict[str, frozenset[str]], setup: Setup) -> set[fr
     return {gap for gap in found if not any(other < gap for other in found)}
 
 
-def simple_picks(
-    order: tuple[str, ...], rows: dict[str, TaskRow], today: date
-) -> dict[str, list[str]]:
-    """Rank a customer's tasks with each simpler method. Each adds one idea to the last."""
-    left = [t for t in order if rows[t].applies is not False and not rows[t].completed]
-
-    def certainty(task: str) -> int:
-        row = rows[task]
-        if not row.applies:
-            return 2  # it may not be for them
-        return 0 if row.completed is False else 1
-
-    def is_later(task: str) -> bool:
-        due = rows[task].due
-        window = journey_engine.rules.DEADLINE_WINDOW_DAYS
-        return due is None or (due - today).days > window
-
-    # Sorting keeps ties in the checklist's order.
-    keys: tuple[Callable[[str], tuple[int, ...]], ...] = (
-        lambda task: (),
-        lambda task: (certainty(task),),
-        lambda task: (is_later(task), certainty(task)),
-    )
-    return {name: sorted(left, key=key) for name, key in zip(SIMPLER_METHODS, keys, strict=True)}
-
-
 def share(count: int, total: int) -> str:
     """Write a count and percentage, unless it could point to a few people."""
     if count == 0:
@@ -168,7 +151,7 @@ def share(count: int, total: int) -> str:
     return f"{count:,} ({count / total:.1%})"
 
 
-def report(totals: Totals, setup: Setup, bad_files: int, order_name: str) -> str:
+def report(totals: Totals, setup: Setup, bad_files: int) -> str:
     """Write the totals as Markdown, ready to paste into the plan."""
     n = totals.customers
     names = {task.id: task.name for task in setup.table.tasks}
@@ -184,7 +167,7 @@ def report(totals: Totals, setup: Setup, bad_files: int, order_name: str) -> str
         f"- Tasks: version {setup.table.version}, rules {fingerprint} (changes when a rule does)",
         f"- In a random sample, percentages of all customers are within {98 / n**0.5:.1f} points",
         "",
-        "## S1. Missing facts",
+        "## Steps we know they need",
         "",
         f"**Customers with an `open` task: {share(totals.with_open, n)}.** Target: {target}.",
         "",
@@ -198,10 +181,10 @@ def report(totals: Totals, setup: Setup, bad_files: int, order_name: str) -> str
     lines += [
         "",
         "Only the customers in the last line can be in the live test. Multiply that share by all",
-        "your customers, and compare it with the table in S11.",
+        "your customers, and compare it with the table in step 5 of the plan.",
     ]
     without_open = n - totals.with_open
-    with_message = n - totals.with_nothing_left
+    on_level = sum(totals.levels.values())
     lines += [
         "",
         "Facts to collect. With just these, we could answer at least one more task for this many",
@@ -238,41 +221,57 @@ def report(totals: Totals, setup: Setup, bad_files: int, order_name: str) -> str
             ),
         ),
         "",
-        "## S6. Compare methods on paper",
+        "## Levels",
         "",
-        f"Checklist order: {order_name}. How often each method differs from the ladder, for the",
-        f"{with_message:,} customers with something left to do:",
+        f"**Customers on a level: {share(on_level, n)}.** The rest have nothing we know is open.",
+        "",
+        "A level may be too high when we can't answer something below it. If the answer turns out",
+        "to be open, the customer belongs on that lower level.",
+        "",
+        f"**May be too high: {share(totals.maybe_too_high, on_level)}** of the customers on a level.",
+        "The lowest task we couldn't answer for them:",
         "",
         *_table(
-            ("Method", "First message", "Top three"),
+            ("Task", "Customers"),
             (
-                (method, share(totals.first_differs[method], with_message),
-                 share(totals.top_three_differ[method], with_message))
-                for method in SIMPLER_METHODS
+                (names[task], share(count, on_level))
+                for task, count in _largest(totals.lowest_unsure, 10)
             ),
         ),
         "",
-        f"**Simplest method that differs for fewer than {DIFFER_LIMIT:.0%}: {_simplest(totals)}.**",
-    ]  # fmt: skip
-    if swaps := _largest(totals.swaps, 5):
-        lines += [
-            "",
-            f'Where "{SIMPLER_METHODS[-1]}" still differs:',
-            "",
-            *_table(
-                ("It picks", "The ladder picks", "Customers"),
-                ((names[a], names[b], share(count, with_message)) for (a, b), count in swaps),
+        "Where everyone is:",
+        "",
+        *_table(
+            ("Level", "Customers"),
+            (
+                (_level_name(numbers, setup.table), share(count, n))
+                for numbers, count in _pool_small(totals.levels)
             ),
-        ]
+        ),
+    ]
     return "\n".join(lines) + "\n"
 
 
-def _simplest(totals: Totals) -> str:
-    with_message = totals.customers - totals.with_nothing_left
-    for method in SIMPLER_METHODS:
-        if totals.first_differs[method] < DIFFER_LIMIT * with_message:
-            return method
-    return LADDER
+def _pool_small(levels: Counter[int]) -> list[tuple[tuple[int, ...], int]]:
+    """Put small levels together, so nobody can work one out by subtracting the others."""
+    smallest_first = sorted(levels, key=lambda number: (levels[number], number))
+    pool: list[int] = []
+    for number in smallest_first:
+        if levels[number] >= SMALLEST_GROUP and (
+            not pool or sum(levels[n] for n in pool) >= SMALLEST_GROUP
+        ):
+            break
+        pool.append(number)
+    rows = [((number,), levels[number]) for number in sorted(levels) if number not in pool]
+    if pool:
+        rows.append((tuple(sorted(pool)), sum(levels[number] for number in pool)))
+    return rows
+
+
+def _level_name(numbers: tuple[int, ...], table: TaskTable) -> str:
+    if len(numbers) == 1:
+        return f"{numbers[0]}. {table.levels[numbers[0] - 1].name}"
+    return f"Levels {', '.join(map(str, numbers[:-1]))} and {numbers[-1]} together"
 
 
 def _largest[T](counts: Counter[T], most: int) -> list[tuple[T, int]]:
@@ -282,19 +281,6 @@ def _largest[T](counts: Counter[T], most: int) -> list[tuple[T, int]]:
 
 def _table(heads: tuple[str, ...], rows: Iterable[tuple[str, ...]]) -> list[str]:
     return [f"| {' | '.join(row)} |" for row in (heads, ("---",) * len(heads), *rows)]
-
-
-def _read_order(path: Path | None, table: TaskTable) -> tuple[str, ...]:
-    expected = [task.id for task in message_tasks(table)]
-    if path is None:
-        return tuple(expected)
-    order = path.read_text().split()
-    if sorted(order) != sorted(expected):
-        wrong = Counter(order)
-        wrong.subtract(expected)
-        listed = ", ".join(sorted(task for task, count in wrong.items() if count))
-        raise SystemExit(f"{path.name} should list each first-phase task once. Check: {listed}")
-    return tuple(order)
 
 
 def main() -> None:
@@ -307,8 +293,6 @@ def main() -> None:
                         help="facts we only partly know, such as cash_reserve")  # fmt: skip
     parser.add_argument("--can-see-finished", nargs="+", default=[], metavar="TASK",
                         help="tasks our own data shows being finished")  # fmt: skip
-    parser.add_argument("--order", type=Path,
-                        help="the checklist: one task id per line; default: the ladder's order")  # fmt: skip
     parser.add_argument("--list-bad-files", type=Path, metavar="FILE",
                         help="write the names of files that can't be read here; "
                              "they may be customer IDs, so keep it private")  # fmt: skip
@@ -317,7 +301,7 @@ def main() -> None:
     if not args.folder.is_dir():
         parser.error(f"not a folder: {args.folder}")
     table = load_tasks(TASKS_FILE)
-    order = _read_order(args.order, table)
+    order = tuple(task.id for task in message_tasks(table))
     if unknown := set(args.leave_out) - FACT_TYPES.keys():
         parser.error(f"not facts: {', '.join(sorted(unknown))}")
     if unknown := set(args.can_see_finished) - set(order):
@@ -341,8 +325,7 @@ def main() -> None:
             f"Read {totals.customers} files and couldn't read {len(bad_files)}. This needs at least "
             f"{FEWEST_CUSTOMERS} customers. To see what is wrong with a file, run task-processor on it."
         )
-    order_name = f"from {args.order.name}" if args.order else "the ladder's"
-    print(report(totals, setup, len(bad_files), order_name), end="")
+    print(report(totals, setup, len(bad_files)), end="")
 
 
 if __name__ == "__main__":

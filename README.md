@@ -331,13 +331,11 @@ changes them.
 
 ## Testing on real data
 
-See the [experiment plan](docs/experiment-plan.md). It was written before the ladder, and a note at the
-top says what still applies. Nothing has been run on real data yet.
+The [experiment plan](docs/experiment-plan.md) has five steps. Nothing has been run on real data yet.
 
-Steps S1 and S6 have a script, which counts what customers would see on the ladder. Run it on your
-own systems, on a folder with one JSON file
-of facts per customer, in the same format as `examples/`. A random sample of a few
-thousand is enough:
+Step 2 has a script. It counts customers with a step we know they need, and customers who may be placed too
+high because we can't answer something on a lower level. Run it on your own systems, on a folder with one JSON
+file of facts per customer, in the same format as `examples/`. A random sample of a few thousand is enough:
 
 ```sh
 uv run python scripts/check_customer_data.py FOLDER --today 2026-11-15
@@ -348,10 +346,10 @@ uv run python scripts/check_customer_data.py FOLDER --today 2026-11-15
 | `--today` | The date the files were made |
 | `--leave-out cash_reserve debts` | Facts we only partly know |
 | `--can-see-finished TASK ...` | Tasks our own data shows being finished. Needed to see if there are enough customers for the live test |
-| `--order FILE` | The advisor's checklist, with one task id per line |
 | `--list-bad-files FILE` | Names of files it couldn't read. They may be customer IDs, so keep this private |
 
-It sends nothing anywhere, needs at least 100 customers, and hides any group smaller than 10.
+It sends nothing anywhere, needs at least 100 customers, and hides any group smaller than 10. Small levels are
+shown together, so nobody can work one out by subtracting.
 
 ## Questions for advisors
 
