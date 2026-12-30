@@ -52,7 +52,22 @@ Don't expect a big gain. Studies of similar messages found about 1 point
 
 The marketing and compliance filter stays. The click model stays too, but only to pick the wording.
 
-This plan is for self-directed customers. Advised clients need their own, once these results are in.
+## What this can and can't prove
+
+**If step 5 passes, we can say:**
+
+- The ladder's cards get more people saving through work than no card does.
+- The ladder isn't meaningfully worse than the old engine, on the important tasks we can see finished.
+
+**Even then, we can't say:**
+
+- **The 20-level order is right.** Advisors judge that in steps 1 and 4. No test shows that the order leads to better
+  results.
+- **Cards help with anything else,** such as debt, insurance, or income in retirement. The no-card comparison covers
+  three tasks: joining the plan at work, getting the full match, and raising retirement savings.
+- **Small steps help.** Only step 6 tests that, and it's on hold.
+- **It works for advised clients.** This plan is for self-directed customers. Advised clients need their own, once
+  these results are in.
 
 ## The six steps
 
@@ -64,7 +79,7 @@ Steps 1 to 3 can run at the same time, and don't change what any customer sees.
 | 2 | [Check levels](#2-check-levels-on-real-customers) | Data team | At least half have a step we know they need, and levels are mostly right | Ask customers for the missing facts first |
 | 3 | [Check the old engine](#3-check-the-old-engine) | Data team, one advisor | Either way | Fix what it finds in the old engine now |
 | 4 | [Blind review](#4-blind-review) | Two advisors, one from compliance | No harmful cards, and the old engine's aren't clearly preferred | Find out why before any live test |
-| 5 | [Live test](#5-live-test) | Customers | The ladder beats no card by enough to be worth it, and isn't worse than the old engine | **Stop** if neither engine does |
+| 5 | [Live test](#5-live-test) | Customers | The ladder beats no card by enough to be worth it, and isn't worse than the old engine | **Stop** only if we can rule out a gain worth having. Otherwise, we can't tell yet |
 | 6 | [Journey test](#6-journey-test) (**on hold**) | Customers who choose emergency savings | Small steps beat one card by enough to be worth it | Show one card instead of small steps |
 
 ## Fill these in first
@@ -80,6 +95,7 @@ Otherwise, any result will look like a success.
 | Cost to switch: feed cards from the ladder, and turn off the graph | |
 | Staff hours a year spent explaining cards, changing the graph, and retraining the click model, and the cost per hour | |
 | Smallest gain over no card that would be worth having. It should follow from the lines above | |
+| If we can't tell whether the cards help: run a bigger test, or stop? | |
 | Biggest drop from the old engine that would still be fine | |
 | For the journey test: how much new money someone has to add in 12 months to count, such as $500. Keep it below the goals most people set | |
 | For the journey test: smallest gain over one card that would justify small steps | |
@@ -176,6 +192,8 @@ that customer for either engine.
 - [ ] Every step customers would see first has an approved card, including a general one for when we're unsure
 - [ ] Five to eight people read the cards and level names, and none were misunderstood or insulting
 - [ ] Both engines can pick from the same cards, including adding income and accounts
+- [ ] The old engine's click model has had time to learn any new cards. If it hasn't, it may handle them badly, and the
+      ladder would look better than it is. Ask the team that runs it how long that takes
 - [ ] Compliance approved the cards, how customers are chosen for them, and leaving one group without any
 - [ ] The messaging engine saves the level, the task list, and the card shown on every visit
 - [ ] We know which tasks we can see finished in our own data
@@ -198,24 +216,38 @@ else, and don't show the level's name.
 | **Compare** | Ladder and no card | Ladder and old engine |
 | **Count** | Customers who start getting their full match, or put a bigger share of their pay into the plan at work or an IRA with us | Customers who finish at least one important task ("top" or "high" in `tasks.yaml`) |
 | **Out of** | Everyone the ladder would tell to join the plan, get the match, or raise retirement savings | Everyone with an important `open` task that we can see finished |
-| **Passes if** | The ladder is clearly higher, and the gain is worth what we agreed | We can rule out a drop bigger than the one we agreed is fine |
+| **Passes if** | The ladder is clearly higher, and the gain we measure is at least the smallest one worth having | We can rule out a drop bigger than the one we agreed is fine |
 
 The first one counts a result, not a task. Someone can open a savings goal and never save a dollar.
-It only covers people saving through work, so it won't show if cards help retirees.
 
 Decide who counts from each customer's first visit, the same way in all three groups. Count them whether or not
 they noticed a card.
+
+**How to read the gain over no card.** The result is a range, not one number. For example, if the smallest gain worth
+having is 0.5 points:
+
+| We measure | The real gain is probably between | So |
+|---|---|---|
+| 1 point | 0.3 and 1.7 | **Passes.** It's clearly above zero, and we measured at least 0.5 |
+| 0.4 points | -0.3 and 1.1 | **Can't tell yet.** It could be nothing, or worth having |
+| -0.4 points | -1.1 and 0.3 | **Ruled out.** Even the top of the range is below 0.5 |
+
+Use the same rule for the old engine and no card.
 
 **What we decide**
 
 | Result | Decision |
 |---|---|
-| The ladder beats no card by enough to be worth it, and isn't worse than the old engine | Switch to the ladder |
-| The ladder beats no card, but might be worse than the old engine | Keep the old engine |
-| Only the old engine beats no card | Keep the old engine |
-| **Neither beats no card by enough to be worth it** | **Stop.** Ask whether next-step cards are worth having at all |
+| The ladder passes, and isn't worse than the old engine | Switch to the ladder |
+| The ladder passes, but might be worse than the old engine | Keep the old engine |
+| Only the old engine passes | Keep the old engine |
+| **A gain worth having is ruled out for both** | **Stop.** Ask whether next-step cards are worth having at all |
+| **Anything else** | **We can't tell yet.** Change nothing. Run a bigger test with new customers, or stop because the answer isn't worth the cost |
 
-**The last one could happen.** A [US study](https://clear.dol.gov/study/100-bills-sidewalk-suboptimal-investment-401k-plans-choi-et-al-2011)
+**"Can't tell yet" isn't a pass or a fail.** Agree before the test which of those two we'd do. Don't keep the first
+test running until it passes, because that makes a false alarm more likely.
+
+**Stopping could be the right call.** A [US study](https://clear.dol.gov/study/100-bills-sidewalk-suboptimal-investment-401k-plans-choi-et-al-2011)
 found that telling workers about the match they were missing had no clear effect.
 
 **How many customers it takes** is in [the last section](#customers-needed-for-the-live-tests).
@@ -280,6 +312,8 @@ out. Leave out retirement accounts, or regular 401(k) contributions would count 
 | The steps get in the way | 20% | 25% | 20% | Use one card |
 | Nothing helps | 20% | 20% | 20% | Stop showing cards for this level |
 
+Read these results as ranges too. Stop showing cards only if a gain worth having is ruled out.
+
 **What we look at after 90 days:** where people in the small steps group stop. If many set a goal but few pick an
 account, fix that step for the next test. **This isn't a pass mark.** People can finish every small step and save
 no more than anyone else.
@@ -331,6 +365,10 @@ To see a gain (80% chance of seeing a real one, 5% chance of a false alarm):
 | 20% | 25% | about 1,100 |
 | 20% | 30% | about 300 |
 
+**Plan for a gain above the smallest one worth having.** The 80% only holds if the smallest gain is no more than about
+two-thirds of the real one. If the two are the same, the ladder passes half the time, however many customers there
+are.
+
 To rule out a drop from the old engine (80% chance of passing if the two are really the same, 2.5% if the drop is
 as big as the limit):
 
@@ -341,6 +379,16 @@ as big as the limit):
 | 5% | 1 point | about 7,500 |
 | 10% | 1 point | about 14,100 |
 | 10% | 2 points | about 3,500 |
+
+**Ruling out a gain takes about the same numbers.** Say 5% start getting their match without a card, and the cards
+really add nothing. With 8,200 customers per group:
+
+| Smallest gain worth having | We can rule it out | Customers per group for an 80% chance |
+|---|---|---|
+| 1 point | About 84% of the time | about 7,500 |
+| 0.5 points | About 31% of the time | about 29,800 |
+
+So with a small target, a system that does nothing would usually end in "can't tell yet".
 
 **For step 5,** the script from step 2 gives both shares:
 
