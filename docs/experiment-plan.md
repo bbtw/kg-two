@@ -3,6 +3,58 @@
 **Status:** draft, December 30, 2026. Nothing has been run on real customers yet. The targets are
 proposals, so agree on them before seeing results.
 
+## Summary
+
+### What we're testing
+
+Each customer sees a card with their next best financial step. Today's engine (the "old engine" in this plan) picks it
+in two parts:
+
+1. **A knowledge graph holds the order of financial planning steps.** A search goes through every subneed, such as
+   saving for retirement or living in retirement, and finds the first open step in each.
+2. **A recommendation engine ranks the steps the search found,** by how likely the customer is to click each one. This
+   is the "click model". The top one becomes the card.
+
+**We want to know if [the ladder](ladder.md) should pick the card instead.** The ladder is one list: 20 levels of
+financial priorities, in the same order for everyone. It picks the first thing a customer still has open, and close
+deadlines jump ahead. For example, getting the full employer match comes before paying off a credit card, and both
+come before investing.
+
+**So both follow an order. The difference is what chooses between subneeds:** clicks in the old engine, and the order
+itself in the ladder.
+
+There are three questions:
+
+1. **Does it add value?** Do more customers improve their finances when they see a next step than when they see none?
+2. **Can it replace the old engine?** Is the ladder about as good at getting important tasks finished?
+3. **Does the journey help?** Do small steps, one after another, get more people to the finish than one card?
+
+The marketing and compliance filter stays. The click model stays too, but only to pick the wording.
+
+### Why
+
+- **We don't know if cards make the difference.** Customers have finished steps after seeing a card, but some of them
+  would have done it anyway.
+- **The step people click most may not be the one that matters most.** The graph keeps the order within a
+  subneed, but clicks choose between subneeds. So someone behind on payments could see something else first.
+- **The ladder should be easier to explain.** The reason for a card is "this is the first thing you still have open",
+  not a path through a graph and a score from a model. That's the main reason to switch.
+
+### How
+
+| | What happens | Steps |
+|---|---|---|
+| **1. Check the advice** | Advisors review the ladder, and we try it on real data. Then reviewers compare cards from both engines, without knowing which is which. No customer sees the ladder's cards yet | 1 to 4 |
+| **2. Test it with customers** | We split customers at random into three groups: the ladder's card, the old engine's card, or no card. After 90 days, we compare how many started getting their full match or saving more of their pay, and how many finished an important task | 5 |
+| **3. Decide** | We use rules agreed on before the test: switch to the ladder, keep the old engine, stop, or say we can't tell yet | 5 |
+| **Later: test the small steps** | On hold until we know if enough customers choose emergency savings | 6 |
+
+**Only the live tests can show value.** The first four steps make sure the advice makes sense and is safe to test.
+
+**The biggest risk is not having enough customers.** Similar messages gained about 1 point. Going by our made-up data,
+it could take about 92,000 customers to see that. So the first things to do are run the data script on real customers,
+and [fill in our numbers](#fill-these-in-first).
+
 ## How this shows value
 
 Some customers fix things on their own, so we can't credit the system with everyone who does. We split similar
@@ -35,22 +87,9 @@ it may have to rest on staff hours, or on customers staying longer, which this p
 **Before the test, agree how much value would make this worth keeping,** and write it in the
 [table below](#fill-these-in-first).
 
-## Three questions
-
-1. **Does it add value?** Are customers better off when they see a next step than when they see none?
-2. **Can it replace the old engine?** Is [the ladder](ladder.md) at least as good as the knowledge graph and its
-   ranking by clicks? The main reason to switch is that the ladder is easier to explain.
-
-3. **Does the journey help?** Do small steps, one after another, get more people to the finish than one card?
-
-**Only the two live tests can answer the first and third.** The other steps check that the advice makes sense and
-is safe to test.
-
-Don't expect a big gain. Studies of similar messages found about 1 point
+**Don't expect a big gain.** Studies of similar messages found about 1 point
 ([Estonia](https://www.netspar.nl/wp-content/uploads/Reinson-et-al-Encouraging-pension-savings-E-mail-reminder-megastudy-08-10-2025.pdf),
 [US trials](https://www.nber.org/papers/w27594)).
-
-The marketing and compliance filter stays. The click model stays too, but only to pick the wording.
 
 ## What this can and can't prove
 
@@ -101,7 +140,7 @@ Otherwise, any result will look like a success.
 | For the journey test: smallest gain over one card that would justify small steps | |
 | Customers who choose emergency savings in a year | |
 | Share of customers who finish an important task with the old engine today | |
-| In the earlier test, were some customers picked at random to see no card? If so, how many finished each step with a card, and without | |
+| Have today's cards ever been compared with a group, picked at random, who saw no card? If so, how many finished each step with a card, and without | |
 
 ## 1. Ask advisors
 
@@ -155,14 +194,18 @@ saved lists from before and after the filter.
 
 | Count | Target | If it's worse |
 |---|---|---|
+| Customers with missed payments, or a deadline within 60 days, where it never made the list because an earlier step was still open | Under 1 in 10 | Let those tasks skip the order now |
 | Visits where missed payments, or a deadline within 60 days, was on the list but the click model put something else first | Under 1 in 10 | Put those tasks ahead of the model now |
 | Missed payments and close deadlines that a marketing rule removed | None | Change the rule now |
 | Cards for something already done, or not for that customer | Under 5% | Use the task processor to remove them, whether or not we switch |
 
-The last one needs each customer's facts from the same day. Check about 50 of those cards by hand, in case our
-facts are wrong.
+**The first one isn't a bug.** The old engine stops at the first open step in each subneed by design, and that makes
+sense for most steps. But a deadline doesn't wait for the step before it. This counts how often that matters.
 
-If the old engine has no cards for missed payments or deadlines, the first two can't tell us anything.
+The first and last need each customer's facts from the same day. Check about 50 of each by hand, or all of them if
+there are fewer, in case our facts are wrong.
+
+If the old engine has no cards for missed payments or deadlines, the first three can't tell us anything.
 
 ## 4. Blind review
 
